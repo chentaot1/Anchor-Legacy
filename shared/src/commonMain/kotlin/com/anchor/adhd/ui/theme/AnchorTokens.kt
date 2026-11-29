@@ -113,4 +113,46 @@ val NightHarborTokens = AnchorTokens(
     tideBreakWave2 = Color(0xFF2C6B50),
 )
 
+/**
+ * Sunset Dusk: warm world (rose / dusk gold structure), cool opposite beacon
+ * for the single next action, teal Captain kept distinct from the cool CTA.
+ */
+val SunsetHarborTokens = AnchorTokens(
+    isDark = true,
+    paper = Color(0xFF231820),
+    surface = Color(0xFF2C1F28),
+    paper2 = Color(0xFF34262F),
+    paper3 = Color(0xFF3F2E38),
+    ink = Color(0xFFF6EDE6),
+    ink2 = Color(0xFFD9C4B8),
+    muted = Color(0xFFB89A8E),
+    rule = Color(0xFF4A353F),
+    fieldEdge = Color(0xFF8A6A62),
+    // Warm informational primary (role-swapped vs Morning/Night blue).
+    primary = Color(0xFFE3A07A),
+    primarySoft = Color(0xFF3A2824),
+    // Cool opposite CTA — deeper blue than Captain teal.
+    beacon = Color(0xFF3A7EB5),
+    beaconInk = Color(0xFFF2F7FB),
+    captain = Color(0xFF5ECFC4),
+    captainInk = Color(0xFF062E2A),
+    captainSoft = Color(0xFF1A3534),
+    sage = Color(0xFF7FBF96),
+    sageSoft = Color(0xFF1E3328),
+    clayRose = Color(0xFFE29A96),
+    clayRoseSoft = Color(0xFF3D2224),
+    beaconPlate = Color(0xFF3A2430),
+    beaconPlateBorder = Color(0xFF5A3A44),
+    beaconPlateInk = Color(0xFFF6EDE6),
+    beaconPlateInk2 = Color(0xFFD4B8AE),
+    beaconPlatePill = Color(0xFF4A303C),
+    beaconPlateCta = Color(0xFF3A7EB5),
+    beaconPlateCaptain = Color(0xFF5ECFC4),
+    tideBack = Color(0xFF2A1C24),
+    tideWave1 = Color(0xFF6B3D42),
+    tideWave2 = Color(0xFFC47A5A),
+    tideBreakWave1 = Color(0xFF2A4A55),
+    tideBreakWave2 = Color(0xFF3A7EB5),
+)
+
 val LocalAnchorTokens = staticCompositionLocalOf { MorningHarborTokens }

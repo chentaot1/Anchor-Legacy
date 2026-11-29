@@ -47,6 +47,9 @@ class AppearancePreferencesTest {
         preferences.setAppearanceMode(AppearanceMode.DARK)
         assertEquals(AppearanceMode.DARK, preferences.appearanceMode.first())
 
+        preferences.setAppearanceMode(AppearanceMode.SUNSET)
+        assertEquals(AppearanceMode.SUNSET, preferences.appearanceMode.first())
+
         preferences.setAppearanceMode(AppearanceMode.SYSTEM)
         assertEquals(AppearanceMode.SYSTEM, preferences.appearanceMode.first())
     }

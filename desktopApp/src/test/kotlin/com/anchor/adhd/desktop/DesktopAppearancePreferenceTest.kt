@@ -53,6 +53,10 @@ class DesktopAppearancePreferenceTest {
                 prefs.setAppearanceMode(AppearanceMode.DARK)
                 assertEquals(AppearanceMode.DARK, prefs.appearanceModeFlow.first())
 
+                prefs.setAppearanceMode(AppearanceMode.SUNSET)
+                assertEquals(AppearanceMode.SUNSET, prefs.appearanceModeFlow.first())
+                assertTrue(AppearanceMode.SUNSET.resolveDarkTheme(systemDark = false))
+
                 prefs.setAppearanceMode(AppearanceMode.SYSTEM)
                 assertEquals(AppearanceMode.SYSTEM, prefs.appearanceModeFlow.first())
             } finally {

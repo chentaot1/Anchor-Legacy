@@ -227,7 +227,8 @@ internal fun launchDesktopApplication(
         val prefs = remember { DesktopUserPreferences() }
         val appearanceMode by prefs.appearanceModeFlow.collectAsState(initial = AppearanceMode.SYSTEM)
         val systemDarkTheme = remember(appearanceMode) { DesktopSystemAppearance.isSystemDarkTheme() }
-        val darkTheme = appearanceMode.resolveDarkTheme(systemDarkTheme)
+        val harborPalette = appearanceMode.resolvePalette(systemDarkTheme)
+        val darkTheme = harborPalette.isDark
         val reducedMotion = remember { DesktopSystemAppearance.isReducedMotionEnabled() }
 
         val mainWindowState =
@@ -325,7 +326,7 @@ internal fun launchDesktopApplication(
                 }
             }
 
-            AnchorTheme(darkTheme = darkTheme, reducedMotion = reducedMotion) {
+            AnchorTheme(palette = harborPalette, reducedMotion = reducedMotion) {
                 DesktopAnchorApp(
                     prefs = prefs,
                     darkTheme = darkTheme,
@@ -420,7 +421,7 @@ internal fun launchDesktopApplication(
                         } catch (_: Throwable) {}
                     }
                 }
-                AnchorTheme(darkTheme = darkTheme, reducedMotion = reducedMotion) {
+                AnchorTheme(palette = harborPalette, reducedMotion = reducedMotion) {
                     DesktopRescueOverlay(
                         detection = distraction,
                         taskTitle = currentTaskTitle,

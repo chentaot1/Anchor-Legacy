@@ -15,7 +15,7 @@ Adds desktop-inspired app protection to the S24 Ultra app and bundles the exact 
 
 Download the APK asset on the phone (about 1.24 GB). The model prepares automatically after launch without a network download. Allow about 2.4 GB for the APK and extracted model, plus existing files. Enable Anchor Accessibility and set Samsung battery handling to Unrestricted for blocking.
 
-**The previous v1.0.3 GitHub APK was signed with a different key. Android cannot install this preview over that APK. Do not uninstall until you have preserved everything you need: uninstalling clears app data.** Settings → Export backup JSON saves tasks, assignments and calendar events, but does not preserve every setting, history record or protection state. The old APK remains available in its original release.
+**The previous v1.0.3 GitHub APK was signed with a different key. Android cannot install this preview over that APK. I do not uninstall until I have preserved everything I need: uninstalling clears app data.** Settings → Export backup JSON saves tasks, assignments and calendar events, but does not preserve every setting, history record or protection state. The old APK remains available in its original release.
 
 Subsequent updates must use the same signing key to install in place. Automated CI publication requires the configured signing secret and remains opt-in. Package ID remains `com.anchor.adhd`; Android version code is now 2. This is a debug-signed preview build.
 

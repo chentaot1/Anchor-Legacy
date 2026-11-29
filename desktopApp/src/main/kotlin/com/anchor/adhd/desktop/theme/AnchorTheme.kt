@@ -1,6 +1,7 @@
 package com.anchor.adhd.desktop.theme
 
 import androidx.compose.runtime.Composable
+import com.anchor.adhd.domain.HarborPalette
 import com.anchor.adhd.ui.theme.SharedAnchorTheme
 import com.anchor.adhd.ui.theme.AnchorColors as SharedColors
 import com.anchor.adhd.ui.theme.AnchorSpacing as SharedSpacing
@@ -44,14 +45,27 @@ object AnchorSpacing {
 
 @Composable
 fun AnchorTheme(
-    darkTheme: Boolean = true,
+    palette: HarborPalette = HarborPalette.NIGHT,
     reducedMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     SharedAnchorTheme(
-        darkTheme = darkTheme,
+        palette = palette,
         displayFont = NewsreaderFontFamily,
         bodyFont = AtkinsonFontFamily,
+        reducedMotion = reducedMotion,
+        content = content,
+    )
+}
+
+@Composable
+fun AnchorTheme(
+    darkTheme: Boolean,
+    reducedMotion: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    AnchorTheme(
+        palette = if (darkTheme) HarborPalette.NIGHT else HarborPalette.MORNING,
         reducedMotion = reducedMotion,
         content = content,
     )

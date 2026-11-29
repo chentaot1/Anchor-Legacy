@@ -6,9 +6,10 @@ import androidx.compose.ui.graphics.Color
  * Single source of truth for Anchor color aliases, delegating to
  * [MorningHarborTokens] and [NightHarborTokens].
  *
- * The trio is blue + amber + starboard teal: blue carries information, amber
+ * Default trio is blue + amber + starboard teal: blue carries information, amber
  * carries the ONE next action per screen, and starboard teal carries Captain AI.
- * Sage carries growth and completion; clay rose carries no-shame errors.
+ * Sunset Harbor role-swaps structure to warm rose-gold and the next-action beacon
+ * to cool blue while keeping Captain teal distinct. Sage = growth; clay rose = errors.
  *
  * Both Android (`com.anchor.adhd.ui.theme`) and desktop
  * (`com.anchor.adhd.desktop.theme`) build their Material3 schemes from

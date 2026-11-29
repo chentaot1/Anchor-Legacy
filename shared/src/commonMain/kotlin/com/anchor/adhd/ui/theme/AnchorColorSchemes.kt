@@ -3,12 +3,19 @@ package com.anchor.adhd.ui.theme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import com.anchor.adhd.domain.HarborPalette
 
 /**
- * Shared Material3 schemes built directly from [NightHarborTokens] and
- * [MorningHarborTokens]. Android and desktop wrappers delegate here via
- * [SharedAnchorTheme] so both apps stay one Anchor.
+ * Shared Material3 schemes built from harbor token sets. Android and desktop
+ * wrappers delegate here via [SharedAnchorTheme] so both apps stay one Anchor.
  */
+fun anchorColorScheme(palette: HarborPalette) =
+    when (palette) {
+        HarborPalette.MORNING -> anchorLightColorScheme()
+        HarborPalette.NIGHT -> anchorDarkColorScheme()
+        HarborPalette.SUNSET -> anchorSunsetColorScheme()
+    }
+
 fun anchorDarkColorScheme() = with(NightHarborTokens) {
     darkColorScheme(
         primary = primary,
@@ -89,6 +96,48 @@ fun anchorLightColorScheme() = with(MorningHarborTokens) {
         scrim = NightHarborTokens.paper,
         error = clayRose,
         onError = surface,
+        errorContainer = clayRoseSoft,
+        onErrorContainer = ink,
+    )
+}
+
+/** Sunset Dusk: warm structure, cool beacon as Material tertiary/CTA. */
+fun anchorSunsetColorScheme() = with(SunsetHarborTokens) {
+    darkColorScheme(
+        primary = primary,
+        onPrimary = paper,
+        primaryContainer = primarySoft,
+        onPrimaryContainer = ink,
+        inversePrimary = MorningHarborTokens.primary,
+        secondary = captain,
+        onSecondary = captainInk,
+        secondaryContainer = captainSoft,
+        onSecondaryContainer = ink,
+        tertiary = beacon,
+        onTertiary = beaconInk,
+        tertiaryContainer = Color(0xFF1A3348),
+        onTertiaryContainer = ink,
+        background = paper,
+        onBackground = ink,
+        surface = surface,
+        onSurface = ink,
+        surfaceVariant = paper2,
+        onSurfaceVariant = muted,
+        surfaceTint = primary,
+        inverseSurface = MorningHarborTokens.paper,
+        inverseOnSurface = MorningHarborTokens.ink,
+        surfaceDim = paper,
+        surfaceBright = paper3,
+        surfaceContainerLowest = paper,
+        surfaceContainerLow = surface,
+        surfaceContainer = paper2,
+        surfaceContainerHigh = paper3,
+        surfaceContainerHighest = paper3,
+        outline = fieldEdge,
+        outlineVariant = rule,
+        scrim = paper,
+        error = clayRose,
+        onError = paper,
         errorContainer = clayRoseSoft,
         onErrorContainer = ink,
     )

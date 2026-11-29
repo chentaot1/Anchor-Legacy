@@ -10,7 +10,7 @@ For a product overview and code entry points, start with the [README](../README.
 - **Python 3** for Android model staging and APK verification.
 - **Windows** for the desktop Win32 blocking and OCR integrations.
 
-The project configures all three modules (`app`, `shared`, and `desktopApp`), so configure the Android SDK even when using desktop Gradle tasks. Create an ignored `local.properties` at the repository root using your SDK location, for example:
+I configures all three modules (`app`, `shared`, and `desktopApp`), so configure the Android SDK even when using desktop Gradle tasks. Create an ignored `local.properties` at the repository root using my SDK location, for example:
 
 ```properties
 sdk.dir=C:/Android/Sdk
@@ -105,7 +105,7 @@ Windows Settings previews backup sections before restoring them. Only listed sec
 
 Windows startup registration uses the current user's registry through native APIs. Settings reads the registration off the UI thread, reports failures, and saves the requested preference only after the registry change succeeds. Desktop registry tests use disposable keys and do not change the real Anchor startup entry.
 
-Finished focus work is written to `%APPDATA%\Anchor\pending-focus` before it is added to the database. Anchor retries those records on startup and offers Retry when saving fails. Save identities prevent duplicate history or rewards after an interrupted cleanup, and recovery retains each session's original completion date. If writing a recovery record fails, the banner asks you to keep Anchor open while retrying. Reset, restore, and in-app update restart wait until pending focus records and the latest timer checkpoint are saved. Malformed recovery records are kept with a visible file path for repair rather than silently discarded.
+Finished focus work is written to `%APPDATA%\Anchor\pending-focus` before it is added to the database. Anchor retries those records on startup and offers Retry when saving fails. Save identities prevent duplicate history or rewards after an interrupted cleanup, and recovery retains each session's original completion date. If writing a recovery record fails, the banner asks me to keep Anchor open while retrying. Reset, restore, and in-app update restart wait until pending focus records and the latest timer checkpoint are saved. Malformed recovery records are kept with a visible file path for repair rather than silently discarded.
 
 Active focus sessions and restorative breaks checkpoint to `%APPDATA%\Anchor\timer-recovery.json` every five seconds and after timer controls change state. After unexpected termination, Anchor restores the last successful checkpoint paused, preserves fractional elapsed time and the original task, and excludes time while the process was closed. The checkpoint also retains unfinished history-save handoffs; already saved session identities prevent stale checkpoints from reopening completed work. Invalid checkpoint files are preserved. The Archive action keeps their exact bytes in a separate file before enabling new checkpoints. Recovery banners scroll within bounded areas, and a tray notification makes paused recovery visible after background launch. Changes since the last successful checkpoint can be lost in a forced shutdown.
 
@@ -145,7 +145,7 @@ Download the latest APK from the [public Android release](https://github.com/che
 3. Open the file and allow installation from the file manager when Android prompts.
 4. For a new build, choose Download model or Skip for now during onboarding. For the retained preview 5 release, let its bundled model finish installing. Existing private model files are preserved on upgrade.
 5. Enable Anchor in **Android Accessibility settings** for app protection. On Samsung, set its battery mode to **Unrestricted**.
-6. Optional: sync Google calendars in the device calendar app, then allow Anchor calendar access. For step/exercise habits, connect Health Connect in Settings and allow both read permissions. Enable Samsung Health sharing with Health Connect if that is your data source. Android 13 and earlier may need the Health Connect app installed.
+6. Optional: sync Google calendars in the device calendar app, then allow Anchor calendar access. For step/exercise habits, connect Health Connect in Settings and allow both read permissions. Enable Samsung Health sharing with Health Connect if that is my data source. Android 13 and earlier may need the Health Connect app installed.
 
 Read the [Android blocking rules](mobile-blocking.md) before enabling protection. Native Accessibility behavior and ARM64 inference need verification on the intended physical device; successful host checks alone do not establish those results.
 
@@ -169,7 +169,7 @@ Publish the exact application source/build scripts alongside installers and the 
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
-On Windows, run `powershell -NoProfile -File tools/verify_windows_updater.ps1` to verify the one-click updater using disposable local Git repositories. It checks pull/build failures, detached branches, protected folders, and a fast-forward update that preserves both a local edit and a pre-existing stash. It does not contact a remote service or modify the project's Git checkout.
+On Windows, run `powershell -NoProfile -File tools/verify_windows_updater.ps1` to verify the one-click updater using disposable local Git repositories. It checks pull/build failures, detached branches, protected folders, and a fast-forward update that preserves both a local edit and a pre-existing stash. It does not contact a remote service or modify I's Git checkout.
 
 The desktop suite covers routing, structured breakdown validation, academic context, blocker policies, database behavior, and platform helpers. Android tests cover scheduling, focus and replan behavior, and app-protection policies and service logic.
 

@@ -230,10 +230,19 @@ private val BRAINDUMP_PROTECTED_AND = listOf(
     "research and development",
     "rock and roll",
     "bread and butter",
+    "trial and error",
+    "terms and conditions",
+    "pros and cons",
+    "also known as",
+    "salt and pepper",
+    "black and white",
+    "give and take",
+    "bits and pieces",
+    "by and large",
 )
 
 private val BRAINDUMP_FILLER = setOf(
-    "idk", "somehow", "later maybe", "maybe", "and", "also", "plus", "or", "then", "wait", "oh",
+    "idk", "somehow", "later maybe", "maybe", "and", "also", "plus", "or", "then", "wait", "oh", "btw",
 )
 
 /** Splits a capture string on commas, semicolons, newlines, slashes, and task connectors. */
@@ -241,19 +250,47 @@ fun splitCapture(text: String): List<String> {
     var working = text
     val protected = linkedMapOf<String, String>()
     var guard = 0
+    working =
+        Regex("""(?<![A-Za-z])'[^']{1,80}'(?![A-Za-z])|"[^"]{1,80}"|‘[^’]{1,80}’|“[^”]{1,80}”""")
+            .replace(working) { match ->
+                val token = "⟦P${guard++}⟧"
+                protected[token] = match.value
+                token
+            }
     for (compound in BRAINDUMP_PROTECTED_AND) {
         val regex = Regex(Regex.escape(compound), RegexOption.IGNORE_CASE)
         if (regex.containsMatchIn(working)) {
-            val token = "⟦AND${guard++}⟧"
+            val token = "⟦P${guard++}⟧"
             protected[token] = compound
             working = working.replace(regex, token)
         }
     }
-    working = working.replace(Regex("""[|/]+"""), " ; ").replace(Regex("""[…]+"""), " ; ")
+    working = working.replace(Regex("""(?i)(?<=\w)\s+(?=if\b(?:\s+\S+){1,8}\s+then\b)"""), " ; ")
+    working =
+        Regex("""(?i)\bif\b(?:\s+\S+){1,8}\s+then\s+""").replace(working) { match ->
+            match.value.replace(Regex("""(?i)\sthen\s+"""), " ⟦IFTHEN⟧ ")
+        }
+    working =
+        working
+            .replace(Regex("""\([^)]{0,200}\)"""), " ")
+            .replace(Regex("""(?i)\badn\b"""), " and ")
+            .replace(Regex("""[&|/]+"""), " ; ")
+            .replace(Regex("""[…]+"""), " ; ")
+            .replace(Regex("""[—–]+"""), " ; ")
+            .replace(Regex("""(?:^|\s+)\d+[\.\)]\s+"""), " ; ")
     val parts = working
         .split(
             Regex(
                 """\s*[,;\n]\s*|""" +
+                    """(?i)(?<=\w)\s+as\s+well\s+as\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+not\s+to\s+mention\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+on\s+top\s+of\s+that\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+speaking\s+of\s+which\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+come\s+to\s+think\s+of\s+it\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+while\s+i'?m\s+at\s+it\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+real\s+quick\s+though\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+in\s+addition\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+speaking\s+of\s+(?=\w)|""" +
                     """(?i)(?<=\w)\s+after\s+that\s+(?=\w)|""" +
                     """(?i)(?<=\w)\s+if\s+there'?s\s+time\s+(?=\w)|""" +
                     """(?i)(?<=\w)\s+oh\s+and\s+(?=\w)|""" +
@@ -269,16 +306,19 @@ fun splitCapture(text: String): List<String> {
                     """(?i)(?<=\w)\s+and\s+somehow\s+(?=\w)|""" +
                     """(?i)(?<=\w)\s+then\s+somehow\s+(?=\w)|""" +
                     """(?i)(?<=\w)\s+and\s+then\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+afterwards?\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+meanwhile\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+besides\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+btw\s+(?=\w)|""" +
                     """(?i)(?<=\w)\s+then\s+(?=\w)|""" +
                     """(?i)(?<=\w)\s+also\s+(?=\w)|""" +
                     """(?i)(?<=\w)\s+plus\s+(?=\w)|""" +
                     """(?i)(?<=\w)\s+and\s+(?=(?:do\s+i|did\s+i|is\s+the|somehow|also|then|maybe)\b)|""" +
-                    // Bare "and" after compounds are protected (e.g. research and development).
                     """(?i)(?<=\w)\s+and\s+(?=\w)""",
             ),
         )
         .map { part ->
-            var cleaned = part.trim().replace(Regex("""^\d+[\.\)]\s*"""), "")
+            var cleaned = part.trim().replace("⟦IFTHEN⟧", "then").replace(Regex("""^\d+[\.\)]\s*"""), "")
             for ((token, original) in protected) cleaned = cleaned.replace(token, original)
             cleaned
         }
@@ -302,15 +342,19 @@ fun parseBrainDumpWithoutModel(text: String): List<String> {
         .replace(Regex("""^brain\s+is\s+foggy\s*[—\-:]?\s*(?:need\s+to\s+)?""", RegexOption.IGNORE_CASE), "")
         .replace(
             Regex(
-                """^(?:ok\s+)?(?:post[- ]shift\s+spiral|apartment\s+is\s+a\s+disaster\w*|creative\s+brain\s+mush|brain\s+soup)\s*[—\-:=]?\s*""",
+                """^(?:ok\s+)?(?:post[- ]shift\s+spiral|apartment\s+is\s+a\s+disaster\w*|creative\s+brain\s+mush|brain\s+soup|brain\s+mush)\s*[—\-:=]?\s*""",
                 RegexOption.IGNORE_CASE,
             ),
             "",
         )
         .replace(Regex("""^(?:before\s+i\s+forget\s+)?(?:i\s+)?(?:have\s+to|need\s+to)\s+""", RegexOption.IGNORE_CASE), "")
         .replace(Regex("""^why\s+is\s+everything\s+due\s+\w+\?+\s*(?:like\s+)?""", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("""^.*?\banyway\s+i\s+still\s+need\s+to\s+""", RegexOption.IGNORE_CASE), "")
         .replace(Regex("""^.*?\b(?:lol\s+)?i\s+should\s+""", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("""^(?:tonight|today|tomorrow)\s*:\s*""", RegexOption.IGNORE_CASE), "")
         .trim()
+    // Parens / adn handled inside splitCapture; also strip parens on the lead-in path.
+    cleaned = cleaned.replace(Regex("""\([^)]{0,200}\)"""), " ")
     val parts = splitCapture(cleaned)
         .map {
             it.trim()
@@ -318,7 +362,7 @@ fun parseBrainDumpWithoutModel(text: String): List<String> {
                 .replace(Regex("""^\d+[\.\)]\s*"""), "")
                 .replace(
                     Regex(
-                        """(?i)^(?:do\s+i\s+|did\s+i\s+(?:ever\s+)?|and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|then\s+somehow\s+|and\s+then\s+|then\s+|also\s+|plus\s+|and\s+|maybe\s+|oh\s+|wait\s+)""",
+                        """(?i)^(?:do\s+i\s+|did\s+i\s+(?:ever\s+)?|and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|then\s+somehow\s+|and\s+then\s+|afterwards?\s+|meanwhile\s+|besides\s+|i\s+need\s+|(?:and|also|plus|then|maybe|oh|wait|btw|just|actually|ugh)\s+)+""",
                     ),
                     "",
                 )
@@ -329,8 +373,42 @@ fun parseBrainDumpWithoutModel(text: String): List<String> {
                 .replace(Regex("""(?i)^stop\s+\w+\s+"""), "")
                 .trim()
         }
-        .filter { it.length > 2 && it.lowercase() !in BRAINDUMP_FILLER }
-    return parts.ifEmpty { listOf(text.trim()) }.distinct().take(8)
+        .filter { part ->
+            val lower = part.lowercase()
+            part.length > 2 &&
+                lower !in BRAINDUMP_FILLER &&
+                !lower.matches(Regex("""^(?:don't|do not)\b.*""")) &&
+                !lower.matches(Regex("""^(?:which|that)\s+was\b.*"""))
+        }
+    val distinct = parts.ifEmpty { listOf(text.trim()) }.distinct().take(12)
+    return repairUnderSplitTasks(distinct)
+}
+
+/** Directional multi-intent repair when a single long clause remains. */
+internal fun repairUnderSplitTasks(tasks: List<String>): List<String> {
+    if (tasks.size != 1) return tasks
+    val only = tasks[0]
+    if (only.trim().split(Regex("""\s+""")).count { it.isNotBlank() } < 12) return tasks
+    val directional =
+        only.split(Regex("""(?i)\s+on\s+the\s+way\s+to\s+"""))
+            .map { it.trim() }
+            .filter { it.length > 2 }
+    val parts =
+        if (directional.size >= 2) {
+            directional
+        } else {
+            only.split(Regex("""(?i)\s+before\s+(?=drop|dropping|return|returning|submit|submitting)\b"""))
+                .map { it.trim() }
+                .filter { it.length > 2 }
+        }
+    if (parts.size < 2) return tasks
+    val cleaned =
+        parts.mapIndexed { idx, p ->
+            var t = p
+            if (idx == 0) t = t.replace(Regex("""(?i)\s+when\s+you\s+pass\b.*$"""), "").trim()
+            t
+        }.filter { it.length > 2 }
+    return if (cleaned.size >= 2) cleaned.distinct().take(12) else tasks
 }
 
 /**

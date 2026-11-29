@@ -17,9 +17,9 @@ Removes the home illustration, reorganizes Settings and fixes the phone's unread
 
 The APK bundles the same `MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0.gguf` as preview 1: 1,153,529,792 bytes, SHA-256 `8125095ae223278e728adb4148a8a466cec920929c1de5a5f5ebcb479ec31a2c`. It prepares offline on first launch. CPU, context, cache, sampling and reasoning settings retain the verified desktop profile.
 
-This APK updates **preview 1 in place** using the same signing certificate, package `com.anchor.adhd`, version code 3. Download the APK on your phone and install it over preview 1. It is about 1.24 GB because it includes the model. Existing installed model files are reused after verification.
+This APK updates **preview 1 in place** using the same signing certificate, package `com.anchor.adhd`, version code 3. Download the APK on my phone and install it over preview 1. It is about 1.24 GB because it includes the model. Existing installed model files are reused after verification.
 
-Older v1.0.3 APKs used a different signing key and cannot update in place. Do not uninstall an older build until you preserve needed data; uninstalling clears it. Settings → Data → Export backup JSON covers tasks, assignments and calendar events.
+Older v1.0.3 APKs used a different signing key and cannot update in place. I do not uninstall an older build until I preserve needed data; uninstalling clears it. Settings → Data → Export backup JSON covers tasks, assignments and calendar events.
 
 ## Verification
 

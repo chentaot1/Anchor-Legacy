@@ -15,7 +15,7 @@ This release includes the [Windows 1.0.4 improvements](windows-1.0.4.md): awake-
 
 Choose the EXE installer or MSI package from this release. Both include the Windows x64 Java runtime and Java Access Bridge. Local AI requires a compatible GGUF model and llama-server executable configured in Settings; Windows installers do not bundle those weights or runtime.
 
-Existing local user data is retained. These installers are unsigned. App blocking and scope classification are experimental; review the protection settings you enable.
+Existing local user data is retained. These installers are unsigned. App blocking and scope classification are experimental; I review the protection settings I enable.
 
 ## Verification
 

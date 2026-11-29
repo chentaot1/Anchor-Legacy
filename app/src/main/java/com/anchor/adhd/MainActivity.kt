@@ -45,10 +45,10 @@ class MainActivity : ComponentActivity() {
             val appearanceMode by container.preferences.appearanceMode.collectAsState(
                 initial = AppearanceMode.SYSTEM,
             )
-            val darkTheme = appearanceMode.resolveDarkTheme(isSystemInDarkTheme())
+            val harborPalette = appearanceMode.resolvePalette(isSystemInDarkTheme())
 
-            DisposableEffect(darkTheme) {
-                val barStyle = if (darkTheme) {
+            DisposableEffect(harborPalette) {
+                val barStyle = if (harborPalette.isDark) {
                     SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(
@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
-            AnchorTheme(darkTheme = darkTheme) {
+            AnchorTheme(palette = harborPalette) {
                 ModelOnboarding(container) {
                     AnchorRoot(
                         container = container,

@@ -47,6 +47,34 @@ class ChatTimeParsingTest {
     }
 
     @Test
+    fun splitCapture_splitsAmpersandAndKeepsProsAndCons() {
+        val amp = splitCapture("buy litter & return cable & charge battery")
+        assertEquals(3, amp.size)
+        val compounds = splitCapture("jot pros and cons of ISPs and mail Nana")
+        assertTrue(compounds.any { it.contains("pros and cons", ignoreCase = true) })
+        assertTrue(compounds.any { it.contains("Nana", ignoreCase = true) })
+    }
+
+    @Test
+    fun parseBrainDumpWithoutModel_splitsHarderDiscourseAndEmDash() {
+        val parsed =
+            parseBrainDumpWithoutModel(
+                "gotta renew the library card as well as drop off the dry cleaning " +
+                    "btw cancel Adobe afterwards water succulents",
+            )
+        assertTrue(parsed.size >= 3)
+        assertTrue(parsed.any { it.contains("library", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("Adobe", ignoreCase = true) })
+        val em =
+            parseBrainDumpWithoutModel(
+                "brain mush — ship the hotfix — pick up Rx — skim the IRB amendment",
+            )
+        assertTrue(em.size >= 3)
+        assertTrue(em.any { it.contains("hotfix", ignoreCase = true) })
+        assertTrue(em.any { it.contains("IRB", ignoreCase = true) })
+    }
+
+    @Test
     fun scanTime_inMinutes_setsFuture() {
         val now = 1_000_000_000L
         val result = scanTime("in 30 min", now)
