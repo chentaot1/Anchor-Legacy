@@ -10,7 +10,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * On-device inference via llama.cpp JNI.
- * Uses the desktop's verified MiniCPM5 Q8_0 profile with reasoning disabled.
+ * Uses the shared Supra-Captain merged Q8_0 profile (ChatML, no MiniCPM think wrapper).
  */
 class LocalAiEngine(
     private val context: Context,
