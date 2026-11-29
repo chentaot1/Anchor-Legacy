@@ -1,0 +1,15 @@
+{
+  "n_examples": 500,
+  "effort_counts": {
+    "quick_win": 940,
+    "medium": 191,
+    "heavy": 500
+  },
+  "family_counts": {
+    "rec2_mixed_length": 66,
+    "rec2_lookalike": 125,
+    "rec2_long_vs_stub_heavy": 60,
+    "rec2_length_inverse": 173,
+    "rec2_stub_heavy_last": 76
+  }
+}

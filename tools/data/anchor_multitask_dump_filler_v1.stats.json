@@ -1,0 +1,16 @@
+{
+  "n_examples": 400,
+  "family_counts": {
+    "dump_time_runon": 103,
+    "dump_negation_filler": 44,
+    "dump_slash_paren": 66,
+    "dump_preamble_list": 135,
+    "dump_question_aside": 52
+  },
+  "effort_counts": {
+    "medium": 1234,
+    "quick_win": 344,
+    "heavy": 132
+  },
+  "o_token_mean": 6.76
+}

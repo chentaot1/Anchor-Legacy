@@ -1,0 +1,17 @@
+{
+  "n_examples": 300,
+  "urgency_counts": {
+    "none": 756,
+    "due_now": 284,
+    "soon": 49
+  },
+  "family_counts": {
+    "urg_longquick_vs_due": 87,
+    "urg_soon_mix": 49,
+    "urg_due_vs_idle": 96,
+    "urg_solo_idle": 12,
+    "urg_multi_due": 45,
+    "urg_solo_due": 11
+  },
+  "ranking_rule": "urgency desc, then effort asc"
+}

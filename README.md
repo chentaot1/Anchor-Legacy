@@ -51,7 +51,7 @@ Five planning workflows are implemented: **Break Down**, **Brain Dump**, **Triag
 
 The AI runs locally through **llama.cpp**. Windows manages a background `llama-server` process over localhost; Android runs inference through a native **C++/JNI** library. Structured workflows use **GBNF grammars** to constrain the shape of the response. Desktop task breakdown also validates the result and falls back to a task-specific draft when the model is unavailable or returns invalid steps.
 
-For generative Captain work (breakdown / replan / chat), the recommended local stack is a small instruct GGUF plus a Captain LoRA adapter served through `llama-server` (~1 s on a typical Windows CPU). Dump/triage stay on a separate classifier path. Decision record: [ADR 0001](docs/decisions/0001-captain-supra-lora.md). Case study: [Captain SLM selection](docs/captain-slm-selection.md).
+For generative Captain work (breakdown / replan / chat), the recommended local stack is a small instruct GGUF plus a Captain LoRA adapter served through `llama-server` (~1 s on a typical Windows CPU). Dump/triage use a multitask TinyBERT ONNX classifier (heuristics only if the bundle is missing). Decision record: [ADR 0001](docs/decisions/0001-captain-supra-lora.md). Case study: [Captain SLM selection](docs/captain-slm-selection.md). Dump/triage design: [TinyBERT ONNX](docs/superpowers/specs/2026-11-29-multitask-tinybert-onnx-design.md).
 
 These workflows connect to the planner: users can turn a brain dump into tasks, save breakdown steps as milestones, and start a focus session from a suggested action. Android also keeps AI job records and chat history locally. Supported planning changes have a persisted undo stack, including task creation, completion, inbox moves, and scheduling.
 

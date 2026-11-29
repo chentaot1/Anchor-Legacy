@@ -1,0 +1,34 @@
+{
+  "n_examples": 500,
+  "n_unique_texts": 500,
+  "n_unique_families": 41,
+  "n_unique_task_phrases": 426,
+  "max_task_phrase_reuse": 5,
+  "effort_counts": {
+    "heavy": 345,
+    "quick_win": 668,
+    "medium": 540
+  },
+  "tasks_per_example": {
+    "min": 2,
+    "max": 5,
+    "mean": 3.11
+  },
+  "family_counts": {
+    "runon_temporal": 66,
+    "narrative": 42,
+    "negation": 40,
+    "amp_numbered": 31,
+    "question_spiral": 31,
+    "parenthetical": 27,
+    "protected_compound": 27,
+    "typo_esl": 25,
+    "urgent_mix": 24,
+    "lying_comm_verb": 19,
+    "multi_intent_grab_while_heading": 14,
+    "multi_intent_when_you_pass": 13,
+    "multi_intent_while_heading": 12,
+    "multi_intent_before_returning": 12,
+    "list_come_to_think_of_it": 10
+  }
+}

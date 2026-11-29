@@ -7,13 +7,13 @@
 
 ## Problem
 
-Generative Captain quality/latency was validated on Windows as **Supra2.5-Pro-Instruct Q8 + Captain LoRA** via `llama-server --lora`. Android still pins **MiniCPM5 ~1B** through JNI `load(path)` only (no LoRA). Desktop UX/docs still center MiniCPM. We need one ship artifact that works on **both** platforms without a second runtime in this version.
+Generative Captain quality/latency was validated on Windows as **Supra2.5-Pro-Instruct Q8 + Captain LoRA** via `llama-server --lora`. Android still pins **MiniCPM5 ~1B** through JNI `load(path)` only (no LoRA). Desktop UX/docs still center MiniCPM. I need one ship artifact that works on **both** platforms without a second runtime in this version.
 
 ## Goals
 
 - Replace MiniCPM with a **single merged** Supra-Captain **Q8_0** GGUF as the default on-device generative model on **Android and Windows**.
 - Preserve existing GBNF grammars, validators, and heuristic fallbacks.
-- Keep dump/triage on the **current** heuristic and/or GGUF+grammar paths (no GLiNER in this version).
+- Dump/triage move to multitask TinyBERT ONNX (separate design); this Captain ship does not change that classifier.
 - Measure ship claims on the real runtimes (Android JNI / desktop `llama-server`), not Transformers CPU eval.
 
 ## Non-goals (this version)

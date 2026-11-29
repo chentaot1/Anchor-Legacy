@@ -1,0 +1,16 @@
+{
+  "n_examples": 2000,
+  "n_unique_texts": 1999,
+  "n_unique_task_phrases": 618,
+  "batches": {
+    "v1": 500,
+    "v2": 500,
+    "v3": 500,
+    "v4": 500
+  },
+  "effort": {
+    "medium": 2197,
+    "quick_win": 2594,
+    "heavy": 1411
+  }
+}

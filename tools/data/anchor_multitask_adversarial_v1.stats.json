@@ -1,0 +1,43 @@
+{
+  "n_examples": 500,
+  "n_unique_texts": 500,
+  "family_counts": {
+    "contrast_length": 125,
+    "contrast_urgency": 99,
+    "balanced_list": 70,
+    "contrast_lookalike": 65,
+    "contrast_lying_comm": 53,
+    "solo_short_heavy": 13,
+    "solo_heavy": 13,
+    "solo_short_quick": 12,
+    "solo_long_quick": 12,
+    "solo_med": 11,
+    "solo_lookalike_q": 8,
+    "solo_lookalike_h": 8,
+    "solo_lying": 6,
+    "solo_urgent": 5
+  },
+  "effort_counts": {
+    "medium": 335,
+    "heavy": 485,
+    "quick_win": 670
+  },
+  "length_by_effort": {
+    "quick_win": {
+      "n": 670,
+      "mean_chars": 38.8,
+      "mean_words": 7.24
+    },
+    "medium": {
+      "n": 335,
+      "mean_chars": 50.4,
+      "mean_words": 8.75
+    },
+    "heavy": {
+      "n": 485,
+      "mean_chars": 32.5,
+      "mean_words": 5.22
+    }
+  },
+  "note": "Restart-mix batch 1: adversarial length/urgency/lookalike/lying-comm"
+}

@@ -66,6 +66,7 @@ class AnchorContainer(context: Context) {
     val gpuRam = GpuRamCoordinator(aiEngine, ramScope)
     val aiBenchmarkRunner = AiBenchmarkRunner(appContext, aiEngine)
     val aiRepository = AiRepository(
+        appContext = appContext,
         aiEngine = aiEngine,
         aiJobDao = database.aiJobDao(),
         preferences = preferences

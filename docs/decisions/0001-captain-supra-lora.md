@@ -8,7 +8,7 @@
 
 Captain’s generative workflows (task breakdown, replan, short coach chat) must run **locally** on Windows via the existing `llama-server` path, feel roughly **interactive (~1 s)**, and produce **reliable structured JSON** plus a short second-person coaching reply—without sending user task text to a cloud LLM.
 
-Brain dump / triage already use a separate tuned **GLiNER** path. This decision covers only the generative SLM.
+Brain dump / triage use a separate multitask **TinyBERT ONNX** path. This decision covers only the generative SLM.
 
 ## Decision Drivers
 
@@ -33,10 +33,10 @@ Chosen option: **“Supra2.5-Pro-Instruct Q8 + Captain LoRA on llama-server”**
 ### Consequences
 
 - Good, because generative Captain can stay local and interactive without a larger default model
-- Good, because dump/triage remain on GLiNER (job split stays clear)
+- Good, because dump/triage remain on TinyBERT ONNX (job split stays clear)
 - Good, because LoRA can be iterated without replacing the base GGUF each time
 - Bad, because Settings / release wiring for the **merged** ship GGUF (Android + desktop default; MiniCPM hard cut) is still follow-up work — see `docs/superpowers/specs/2026-11-28-captain-merged-gguf-ship-design.md`
-- Bad, because dump/triage GLiNER on-device is deferred to a later version
+- Bad, because dump/triage ONNX packaging/download UX is separate follow-up from generative ship
 - Bad, because a ~65M specialized model can still produce awkward phrasing on edge chat prompts
 - Bad, because distributing adapters requires checking base-model and any dataset licenses
 
@@ -76,7 +76,7 @@ Chosen option: **“Supra2.5-Pro-Instruct Q8 + Captain LoRA on llama-server”**
 
 ## More Information
 
-- Narrative case study (hiring / PM audience): [../captain-slm-selection.md](../captain-slm-selection.md)
+- Narrative case study: [../captain-slm-selection.md](../captain-slm-selection.md)
 - Bench harness: [../../tools/bench_captain_slm_candidates.py](../../tools/bench_captain_slm_candidates.py)
 - Final greedy suite: [../../tools/bench_supra_final_greedy.py](../../tools/bench_supra_final_greedy.py)
 - Held-out prompts: [../../tools/bench_supra_heldout5.py](../../tools/bench_supra_heldout5.py)

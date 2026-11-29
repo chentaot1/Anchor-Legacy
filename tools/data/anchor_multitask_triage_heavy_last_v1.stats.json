@@ -1,0 +1,12 @@
+{
+  "n_examples": 200,
+  "family_counts": {
+    "triage_med_before_heavy": 64,
+    "triage_heavy_last": 136
+  },
+  "effort_counts": {
+    "heavy": 200,
+    "medium": 400,
+    "quick_win": 136
+  }
+}

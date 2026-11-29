@@ -29,6 +29,18 @@ object ModelCatalog {
             quant = "Q8_0",
             recommendedForRamGb = 4,
             sha256 = DesktopInferenceProfile.MODEL_SHA256
+        ),
+        ModelCatalogEntry(
+            id = "triage-tinybert-onnx",
+            label = "Dump / triage · TinyBERT ONNX",
+            subtitle = "Optional download · multitask classifier · CPU",
+            filename = "multitask_tinybert.onnx",
+            url = "",
+            // onnx graph + external .data (see MANIFEST.json in export bundle)
+            sizeBytes = 27_052L + 17_490_432L,
+            quant = "fp32",
+            recommendedForRamGb = 2,
+            sha256 = "400edf040ba486ad5f6e37c2a6eebc0e89f1c9d67243285d70e764c9cca6ed5e"
         )
     )
 

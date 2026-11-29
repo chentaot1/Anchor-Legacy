@@ -1,0 +1,25 @@
+{
+  "n_examples": 500,
+  "n_unique_texts": 500,
+  "family_counts": {
+    "dump_runon": 88,
+    "dump_negation": 66,
+    "dump_discourse": 54,
+    "dump_narrative": 53,
+    "dump_urgency": 43,
+    "dump_parenthetical": 43,
+    "dump_amp_numbered": 42,
+    "dump_typo_esl": 30,
+    "dump_multi_while_heading": 20,
+    "dump_multi_when_you_pass": 19,
+    "dump_multi_grab": 15,
+    "dump_multi_before": 15,
+    "dump_multi_on_the_way": 12
+  },
+  "effort_counts": {
+    "medium": 587,
+    "quick_win": 720,
+    "heavy": 386
+  },
+  "purpose": "dump BIO recovery + urgency; length-aware effort retained"
+}

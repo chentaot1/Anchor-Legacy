@@ -1,0 +1,20 @@
+{
+  "n_examples": 400,
+  "urgency_counts": {
+    "none": 1504
+  },
+  "effort_counts": {
+    "quick_win": 676,
+    "medium": 428,
+    "heavy": 400
+  },
+  "family_counts": {
+    "rec_lookalike": 70,
+    "rec_micro_vs_academic": 124,
+    "rec_length_inverse": 42,
+    "rec_length_trap": 90,
+    "rec_atomic_vs_half": 42,
+    "rec_two_micros": 32
+  },
+  "ranking_rule": "urgency desc, then effort asc (pack is mostly urgency=none effort contrasts)"
+}

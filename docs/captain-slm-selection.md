@@ -1,6 +1,7 @@
 # Case study: Local generative model for Captain (Anchor)
 
-**Audience:** Hiring managers and PMs reviewing product judgment  
+**Audience:** Product and engineering readers reviewing decision quality  
+
 **Product:** [Anchor](../README.md) — Android + Windows planner with local AI  
 **Decision record:** [ADR 0001 — Captain Supra + LoRA](decisions/0001-captain-supra-lora.md)  
 **When:** November 2026  
@@ -18,7 +19,7 @@ Captain must help users **start and reorganize work** without sending task text 
 | Reliable structured output | Breakdown/replan must become milestones/tasks in-app |
 | Laptop CPU | Ship path is consumer hardware, not a research GPU box; acceptance latency was measured on an aging U-series CPU (see Outcome) |
 
-**Scope call:** Brain dump / triage already worked on tuned **GLiNER**. This work covered only **generative** Captain (breakdown, replan, chat)—not “one model for every AI surface.”
+**Scope call:** Brain dump / triage use a separate multitask TinyBERT ONNX classifier. This work covered only **generative** Captain (breakdown, replan, chat)—not “one model for every AI surface.”
 
 ---
 
@@ -38,7 +39,7 @@ Scores are a **product acceptance rubric** (0–1): JSON parseability, first-ste
 
 ---
 
-## What broke (and what we did)
+## What broke (and what I did)
 
 | Failure | Why it mattered | Fix |
 |---|---|---|
@@ -46,9 +47,9 @@ Scores are a **product acceptance rubric** (0–1): JSON parseability, first-ste
 | Chat omitted “you” | Failed coach voice | Targeted continue-train + stricter system prompt ([`continue_supra_you_chat.py`](../tools/continue_supra_you_chat.py)) |
 | First step shortened (e.g. dropped `PDF` / `in Linear`) | Broken plan fidelity | Exact-first SFT + greedy JSON ([`continue_supra_first_exact.py`](../tools/continue_supra_first_exact.py)) |
 | Invented replan titles | Unusable task lists | Verbatim-title rule in prompt/SFT + scoring ([`continue_supra_json_fix.py`](../tools/continue_supra_json_fix.py)) |
-| Large ADHD/therapy datasets | Tempting “more data” fix | Did **not** beat a small product-shaped mix on our bench |
+| Large ADHD/therapy datasets | Tempting “more data” fix | Did **not** beat a small product-shaped mix on my bench |
 
-We did **not** weaken Anchor’s coach contract to match a weak model. For ~65M parameters, **failure-mode data and runtime fidelity** beat volume and parameter count.
+I did **not** weaken Anchor’s coach contract to match a weak model. For ~65M parameters, **failure-mode data and runtime fidelity** beat volume and parameter count.
 
 ---
 
@@ -70,7 +71,7 @@ Acceptance suite (greedy JSON; chat ~0.4)—4 core + 5 held-out prompts—measur
 
 Same-machine comparisons (e.g. SmolLM2-360M ~3.7 s) used this hardware. Stronger modern laptops should generally be faster; the ~1 s figure is a **weak-hardware floor**, not a best-case demo.
 
-**Ship posture (product default):** one **merged** Supra-Captain Q8 GGUF (`Supra2.5-Captain-Q8_0.gguf`, 71,828,160 bytes, SHA-256 `2e08e8b81c1280757099149fd2b02067b2326a2fbb1f9243ac98a7dd470385ca`) on `llama-server` / Android JNI (LoRA remains the train→merge path). Acceptance: ~0.93 mean @ ~0.65–1.0 s on i5-8350U-class CPU without `--lora`. GLiNER for dump/triage is the **next** version; until then dump/triage stay heuristics and/or the same GGUF+grammar. Temp 0 for JSON, ~0.4 for chat. See [merged GGUF ship design](superpowers/specs/2026-11-28-captain-merged-gguf-ship-design.md).
+**Ship posture (product default):** one **merged** Supra-Captain Q8 GGUF (`Supra2.5-Captain-Q8_0.gguf`, 71,828,160 bytes, SHA-256 `2e08e8b81c1280757099149fd2b02067b2326a2fbb1f9243ac98a7dd470385ca`) on `llama-server` / Android JNI (LoRA remains the train→merge path). Acceptance: ~0.93 mean @ ~0.65–1.0 s on i5-8350U-class CPU without `--lora`. Dump/triage use multitask TinyBERT ONNX (see [TinyBERT ONNX design](superpowers/specs/2026-11-29-multitask-tinybert-onnx-design.md)); heuristics only if that bundle is missing. Temp 0 for JSON, ~0.4 for chat. See [merged GGUF ship design](superpowers/specs/2026-11-28-captain-merged-gguf-ship-design.md).
 
 ### Honest limits
 
@@ -83,7 +84,7 @@ Same-machine comparisons (e.g. SmolLM2-360M ~3.7 s) used this hardware. Stronger
 
 - Land merged Captain Q8 as Android + desktop default (hard cut from MiniCPM); see [ship design](superpowers/specs/2026-11-28-captain-merged-gguf-ship-design.md)  
 - Add a CI-friendly smoke that runs a tiny subset of the Captain bench when weights are present  
-- Next version: GLiNER ONNX for dump/triage (not this ship)  
+- Dump/triage TinyBERT ONNX bundle distribution (catalog download)  
 
 ---
 

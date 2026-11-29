@@ -1,0 +1,10 @@
+{
+  "n_examples": 400,
+  "family_counts": {
+    "dump_compound_list": 131,
+    "dump_aka_conditional": 50,
+    "dump_discourse_chain": 151,
+    "dump_amp_numbered": 50,
+    "dump_rd_compound": 18
+  }
+}

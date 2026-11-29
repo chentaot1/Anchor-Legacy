@@ -1,5 +1,6 @@
 package com.anchor.adhd.ai
 
+import android.content.Context
 import com.anchor.adhd.data.db.AiJobDao
 import com.anchor.adhd.data.model.AiJobEntity
 import com.anchor.adhd.data.model.AiJobStatus
@@ -20,11 +21,17 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.system.measureTimeMillis
 
 class AiRepository(
+    private val appContext: Context,
     private val aiEngine: LocalAiEngine,
     private val aiJobDao: AiJobDao,
     private val preferences: UserPreferences
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+
+    private fun ensureMultitaskLoaded() {
+        if (MultitaskOnnxEngine.isReady()) return
+        MultitaskOnnxEngine.tryLoad(appContext)
+    }
 
     suspend fun breakdownTask(
         title: String,
@@ -72,28 +79,26 @@ class AiRepository(
         }
 
     suspend fun brainDump(text: String): Result<AiBrainDumpResult> {
-        if (!preferences.isModelDownloaded()) {
-            return Result.success(
-                AiBrainDumpResult(tasks = parseBrainDumpWithoutModel(text))
-            )
+        ensureMultitaskLoaded()
+        val onnx = runCatching { MultitaskOnnxEngine.parseDump(text) }.getOrNull()
+        if (onnx != null) {
+            return Result.success(AiBrainDumpResult(tasks = onnx))
         }
-        return runJob(AiJobType.BRAINDUMP, text) {
-            decodeBrainDump(generate(AiJobType.BRAINDUMP, LocalAiEngine.BRAINDUMP_SYSTEM, "Parse brain dump:\n$it"))
-        }
+        return Result.success(AiBrainDumpResult(tasks = parseBrainDumpWithoutModel(text)))
     }
 
     suspend fun triage(
         taskTitles: List<String>,
         academicContext: String = ""
-    ): Result<AiTriageResult> =
-        runJob(AiJobType.TRIAGE, taskTitles.joinToString("\n")) {
-            val system = if (academicContext.isBlank()) {
-                LocalAiEngine.TRIAGE_SYSTEM
-            } else {
-                "${LocalAiEngine.TRIAGE_SYSTEM}\n$academicContext\nPrioritize known urgent coursework before quick wins. Only reorder the supplied tasks."
-            }
-            decodeTriage(generate(AiJobType.TRIAGE, system, "Order these tasks:\n${taskTitles.joinToString("\n") { title -> "- $title" }}"))
+    ): Result<AiTriageResult> {
+        ensureMultitaskLoaded()
+        val onnx = runCatching { MultitaskOnnxEngine.triage(taskTitles) }.getOrNull()
+        if (onnx != null) {
+            return Result.success(AiTriageResult(ordered_task_titles = onnx))
         }
+        // Fallback: shorter titles first when classifier unavailable (no GGUF triage).
+        return Result.success(AiTriageResult(ordered_task_titles = taskTitles.sortedBy { it.length }))
+    }
 
     suspend fun replanAssistant(
         missedTitles: List<String>,

@@ -152,6 +152,9 @@ dependencies {
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("com.google.code.gson:gson:2.10.1")
 
+    // Multitask TinyBERT dump/triage (CPU)
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

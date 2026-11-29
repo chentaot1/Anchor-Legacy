@@ -233,65 +233,27 @@ $JSON_VALUE
     }
 
     suspend fun parseBrainDumpAsync(rawText: String): List<String> {
-        val client = llamaClient
-        if (client == null || !isModelReady() || rawText.isBlank()) {
-            return parseBrainDump(rawText)
-        }
-
-        val prompt =
-            formatChatPrompt(
-                systemPrompt = BRAINDUMP_SYSTEM,
-                userMessage = "Parse brain dump:\n$rawText",
-            )
-
-        val result = client.complete(prompt, grammar = BRAINDUMP_GRAMMAR, nPredict = 256, temperature = 0.2f)
-        if (result == null || result.content.isBlank()) {
-            return parseBrainDump(rawText)
-        }
-
-        val jsonStr = extractJson(result.content)
-        if (jsonStr != null) {
-            try {
-                val root = json.parseToJsonElement(jsonStr).jsonObject
-                val tasksArray = root["tasks"]?.jsonArray
-                val parsedTasks = tasksArray?.mapNotNull { it.jsonPrimitive.content.trim() }?.filter { it.isNotBlank() } ?: emptyList()
-                if (parsedTasks.isNotEmpty()) return parsedTasks
-            } catch (_: Exception) {
-            }
-        }
+        if (rawText.isBlank()) return emptyList()
+        ensureMultitaskLoaded()
+        val onnx = runCatching { MultitaskOnnxEngine.parseDump(rawText) }.getOrNull()
+        if (onnx != null) return onnx
         return parseBrainDump(rawText)
     }
 
     suspend fun triageTasksAsync(taskTitles: List<String>): List<String> {
-        val client = llamaClient
-        if (client == null || !isModelReady() || taskTitles.isEmpty()) {
-            return triageTasksHeuristic(taskTitles)
-        }
-
-        val tasksBlock = taskTitles.joinToString("\n") { "- $it" }
-        val prompt =
-            formatChatPrompt(
-                systemPrompt = TRIAGE_SYSTEM + "\n" + academicContextFor(taskTitles.joinToString(" ")) +
-                    "\nPrioritize known urgent coursework before quick wins. Only reorder the supplied tasks.",
-                userMessage = "Order these tasks:\n$tasksBlock",
-            )
-
-        val result = client.complete(prompt, grammar = TRIAGE_GRAMMAR, nPredict = 256, temperature = 0.2f)
-        if (result == null || result.content.isBlank()) {
-            return triageTasksHeuristic(taskTitles)
-        }
-
-        val jsonStr = extractJson(result.content)
-        if (jsonStr != null) {
-            try {
-                val root = json.parseToJsonElement(jsonStr).jsonObject
-                val orderedArray = root["ordered_task_titles"]?.jsonArray
-                val parsed = orderedArray?.mapNotNull { it.jsonPrimitive.content.trim() }?.filter { it.isNotBlank() } ?: emptyList()
-                if (parsed.isNotEmpty()) return parsed
-            } catch (_: Exception) {
-            }
-        }
+        if (taskTitles.isEmpty()) return emptyList()
+        ensureMultitaskLoaded()
+        val onnx = runCatching { MultitaskOnnxEngine.triage(taskTitles) }.getOrNull()
+        if (onnx != null) return onnx
         return triageTasksHeuristic(taskTitles)
+    }
+
+    private fun ensureMultitaskLoaded() {
+        if (MultitaskOnnxEngine.isReady()) return
+        val dir = MultitaskOnnxEngine.defaultBundleDir()
+        if (MultitaskOnnxEngine.verifyManifest(dir)) {
+            MultitaskOnnxEngine.tryLoad(dir)
+        }
     }
 
     suspend fun replanTasksAsync(missedTaskTitles: List<String>): Pair<List<String>, List<String>> {
@@ -579,52 +541,189 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
     fun triageTasksHeuristic(taskTitles: List<String>): List<String> {
         if (taskTitles.isEmpty()) return emptyList()
         return taskTitles.sortedWith(
-            compareBy<String> { triageEffortRank(it) }.thenBy { it.length },
+            compareBy<String> { triageFeatureRank(it) }.thenBy { it.length },
         )
     }
 
-    private fun triageEffortRank(title: String): Int {
-        val lower = title.lowercase()
-        val quick =
-            Regex(
-                """\b(email|reply|confirm|text|call|message|appointment|renew|rsvp|stamp|fridge|form|min\b|minute|quick|one-line|cups)\b""",
-                RegexOption.IGNORE_CASE,
-            )
-        val heavy =
-            Regex(
-                """\b(grant|proposal|manuscript|thesis|dissertation|10-page|40-page|research paper|lit review|tax|personal statement|pipeline|internship|ikea|rebuild)\b""",
-                RegexOption.IGNORE_CASE,
-            )
-        val words = title.trim().split(Regex("""\s+""")).filter { it.isNotBlank() }
-        // Vague stubs like "Ship" / "Outline" are not quick wins.
-        if (words.size <= 2 && title.length <= 12 && !quick.containsMatchIn(lower)) return 2
-        return when {
-            quick.containsMatchIn(lower) -> 0
-            heavy.containsMatchIn(lower) -> 2
-            else -> 1
+    /**
+     * Merge model + heuristic dump spans: prefer atomic short tasks, fill missing
+     * non-overlapping secondary spans, drop mega-blobs when atomic coverage exists.
+     */
+    fun mergeBrainDumpCandidates(
+        primary: List<String>,
+        secondary: List<String>,
+    ): List<String> {
+        val primaryAtomic = primary.filter { wordCountOf(it) <= 14 }
+        val secondaryAtomic = secondary.filter { wordCountOf(it) <= 14 }
+        val base =
+            when {
+                primaryAtomic.size >= 2 -> primaryAtomic
+                secondaryAtomic.size >= 2 -> secondaryAtomic
+                primary.isNotEmpty() -> primary
+                else -> secondary
+            }
+        val out = linkedMapOf<String, String>()
+        for (t in base) {
+            val key = normalizeTaskKey(t)
+            if (key.isNotBlank()) out.putIfAbsent(key, t.trim())
         }
+        val donor = if (base === primaryAtomic || base === primary) secondaryAtomic + secondary else primaryAtomic + primary
+        for (t in donor) {
+            if (wordCountOf(t) > 16) continue
+            val key = normalizeTaskKey(t)
+            if (key.isBlank()) continue
+            if (out.keys.any { keysOverlap(it, key) }) continue
+            out[key] = t.trim()
+        }
+        return out.values.take(12)
+    }
+
+    private fun triageScoresAreFlat(taskTitles: List<String>): Boolean {
+        val ranks = taskTitles.map { triageFeatureRank(it) }.toSet()
+        return ranks.size <= 1
+    }
+
+    private fun mergeTriageOrders(
+        heuristic: List<String>,
+        model: List<String>,
+    ): List<String> {
+        // Keep heuristic when it clearly puts a micro feature before organize-depth work.
+        val h0 = heuristic.firstOrNull() ?: return model
+        val m0 = model.firstOrNull() ?: return heuristic
+        if (TRIAGE_MICRO_FEATURE.containsMatchIn(h0) && TRIAGE_DEPTH_FEATURE.containsMatchIn(m0)) {
+            return heuristic
+        }
+        return model
+    }
+
+    /**
+     * Feature-based effort rank:
+     * 0 urgent · 1 quick/micro · 2 medium · 3 heavy
+     */
+    internal fun triageFeatureRank(title: String): Int {
+        val lower = title.lowercase()
+        val wordCount = wordCountOf(title)
+        val quickCue = TRIAGE_QUICK.containsMatchIn(lower)
+        val heavyCue = TRIAGE_HEAVY.containsMatchIn(lower)
+        val microQuick = TRIAGE_MICRO_QUICK.containsMatchIn(lower) || TRIAGE_MICRO_FEATURE.containsMatchIn(lower)
+        val heavyPayload = TRIAGE_HEAVY_PAYLOAD.containsMatchIn(lower)
+        val depth = TRIAGE_DEPTH_FEATURE.containsMatchIn(lower)
+        val tinyConfirm =
+            TRIAGE_TINY_CONFIRM.containsMatchIn(lower) &&
+                (TRIAGE_TINY_TIME.containsMatchIn(lower) || wordCount <= 8)
+        val strongQuick = TRIAGE_STRONG_QUICK.containsMatchIn(lower)
+
+        // Vague stubs like "Ship" / "Outline" are not quick wins.
+        if (wordCount <= 2 && title.length <= 12 && !quickCue && !microQuick) return 3
+
+        // Deadline urgency beats micros / medium chores.
+        if (TRIAGE_URGENT.containsMatchIn(lower)) return 0
+
+        val looksHeavy = heavyCue || heavyPayload || depth
+        if (!tinyConfirm && looksHeavy && wordCount >= 6) return 3
+        if (depth && !microQuick) return 3
+        if (TRIAGE_MINUTE.containsMatchIn(lower) && wordCount >= 8 && looksHeavy) return 3
+        val longCommVerb =
+            TRIAGE_COMM_VERB.containsMatchIn(lower) &&
+                wordCount >= 8 &&
+                !tinyConfirm &&
+                !microQuick &&
+                !strongQuick
+        if (longCommVerb) return if (looksHeavy) 3 else 2
+        if (microQuick || strongQuick || quickCue) return 1
+        if (looksHeavy) return 3
+        return 2
+    }
+
+    private fun wordCountOf(title: String): Int =
+        title.trim().split(Regex("""\s+""")).count { it.isNotBlank() }
+
+    private fun normalizeTaskKey(task: String): String =
+        task.lowercase().replace(Regex("""[^a-z0-9\s]+"""), " ").replace(Regex("""\s+"""), " ").trim()
+
+    private fun keysOverlap(
+        a: String,
+        b: String,
+    ): Boolean {
+        if (a == b || a in b || b in a) return true
+        val ta = a.split(" ").filter { it.length > 2 }.toSet()
+        val tb = b.split(" ").filter { it.length > 2 }.toSet()
+        if (ta.isEmpty() || tb.isEmpty()) return false
+        val inter = ta.intersect(tb).size.toDouble()
+        return inter / minOf(ta.size, tb.size) >= 0.6
+    }
+
+    /** When heuristics leave a single long clause, try directional multi-intent splits. */
+    internal fun repairUnderSplitTasks(
+        rawText: String,
+        tasks: List<String>,
+    ): List<String> {
+        if (tasks.size != 1) return tasks
+        val only = tasks[0]
+        if (wordCountOf(only) < 12) return tasks
+        val directional =
+            only.split(Regex("""(?i)\s+on\s+the\s+way\s+to\s+"""))
+                .map { it.trim() }
+                .filter { it.length > 2 }
+        val parts =
+            if (directional.size >= 2) {
+                directional
+            } else {
+                only.split(
+                    Regex("""(?i)\s+before\s+(?=drop|dropping|return|returning|submit|submitting)\b"""),
+                ).map { it.trim() }.filter { it.length > 2 }
+            }
+        if (parts.size < 2) return tasks
+        val cleaned =
+            parts.mapIndexed { idx, p ->
+                var t = p
+                if (idx == 0) {
+                    t = t.replace(Regex("""(?i)\s+when\s+you\s+pass\b.*$"""), "").trim()
+                }
+                t.trim()
+            }.filter { it.length > 2 }
+        return if (cleaned.size >= 2) cleaned.distinct().take(12) else tasks
     }
 
     internal fun parseBrainDumpHeuristic(rawText: String): List<String> {
         var text = rawText.trim()
         if (text.isBlank()) return emptyList()
 
-        // Keep multiword "X and Y" compounds from being split on bare "and".
         val protected = linkedMapOf<String, String>()
         var guard = 0
-        for (compound in BRAINDUMP_PROTECTED_AND) {
-            val regex = Regex(Regex.escape(compound), RegexOption.IGNORE_CASE)
-            if (regex.containsMatchIn(text)) {
-                val token = "⟦AND${guard++}⟧"
-                protected[token] = compound
-                text = text.replace(regex, token)
-            }
+
+        fun protectMatch(
+            regex: Regex,
+            original: String? = null,
+        ) {
+            text =
+                regex.replace(text) { match ->
+                    val token = "⟦P${guard++}⟧"
+                    protected[token] = original ?: match.value
+                    token
+                }
         }
+
+        // Intentional quotes only — not contractions like I've / don't.
+        protectMatch(Regex("""(?<![A-Za-z])'[^']{1,80}'(?![A-Za-z])|"[^"]{1,80}"|‘[^’]{1,80}’|“[^”]{1,80}”"""))
+        for (compound in BRAINDUMP_PROTECTED_AND) {
+            protectMatch(Regex(Regex.escape(compound), RegexOption.IGNORE_CASE), compound)
+        }
+        // Split before a new "if … then" clause, then shield the inner "then".
+        text = text.replace(Regex("""(?i)(?<=\w)\s+(?=if\b(?:\s+\S+){1,8}\s+then\b)"""), " ; ")
+        text =
+            Regex("""(?i)\bif\b(?:\s+\S+){1,8}\s+then\s+""").replace(text) { match ->
+                match.value.replace(Regex("""(?i)\sthen\s+"""), " ⟦IFTHEN⟧ ")
+            }
 
         text =
             text
-                .replace(Regex("""[|/]+"""), " ; ")
+                .replace(Regex("""\([^)]{0,200}\)"""), " ")
+                .replace(Regex("""(?i)\badn\b"""), " and ")
+                .replace(Regex("""[&|/]+"""), " ; ")
                 .replace(Regex("""[…]+"""), " ; ")
+                .replace(Regex("""[—–]+"""), " ; ")
+                .replace(Regex("""(?:^|\s+)\d+[\.\)]\s+"""), " ; ")
                 .replace(
                     Regex(
                         """^(?:ugh\s+)?(?:i\s+)?(?:still\s+)?(?:need\s+to|have\s+to|gotta|should)\s+""",
@@ -642,7 +741,7 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
                     "",
                 ).replace(
                     Regex(
-                        """^(?:ok\s+)?(?:post[- ]shift\s+spiral|apartment\s+is\s+a\s+disaster\w*|creative\s+brain\s+mush|brain\s+soup)\s*[—\-:=]?\s*""",
+                        """^(?:ok\s+)?(?:post[- ]shift\s+spiral|apartment\s+is\s+a\s+disaster\w*|creative\s+brain\s+mush|brain\s+soup|brain\s+mush)\s*[—\-:=]?\s*""",
                         RegexOption.IGNORE_CASE,
                     ),
                     "",
@@ -653,7 +752,14 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
                     Regex("""^why\s+is\s+everything\s+due\s+\w+\?+\s*(?:like\s+)?""", RegexOption.IGNORE_CASE),
                     "",
                 ).replace(
+                    // Drop story preamble once the dump pivots to real todos.
+                    Regex("""^.*?\banyway\s+i\s+still\s+need\s+to\s+""", RegexOption.IGNORE_CASE),
+                    "",
+                ).replace(
                     Regex("""^.*?\b(?:lol\s+)?i\s+should\s+""", RegexOption.IGNORE_CASE),
+                    "",
+                ).replace(
+                    Regex("""^(?:tonight|today|tomorrow)\s*:\s*""", RegexOption.IGNORE_CASE),
                     "",
                 ).trim()
 
@@ -662,6 +768,15 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
                 .split(
                     Regex(
                         """\s*[,;\n]\s*|""" +
+                            """(?i)(?<=\w)\s+as\s+well\s+as\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+not\s+to\s+mention\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+on\s+top\s+of\s+that\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+speaking\s+of\s+which\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+come\s+to\s+think\s+of\s+it\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+while\s+i'?m\s+at\s+it\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+real\s+quick\s+though\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+in\s+addition\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+speaking\s+of\s+(?=\w)|""" +
                             """(?i)(?<=\w)\s+after\s+that\s+(?=\w)|""" +
                             """(?i)(?<=\w)\s+if\s+there'?s\s+time\s+(?=\w)|""" +
                             """(?i)(?<=\w)\s+oh\s+and\s+(?=\w)|""" +
@@ -677,15 +792,18 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
                             """(?i)(?<=\w)\s+and\s+somehow\s+(?=\w)|""" +
                             """(?i)(?<=\w)\s+then\s+somehow\s+(?=\w)|""" +
                             """(?i)(?<=\w)\s+and\s+then\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+afterwards?\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+meanwhile\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+besides\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+btw\s+(?=\w)|""" +
                             """(?i)(?<=\w)\s+then\s+(?=\w)|""" +
                             """(?i)(?<=\w)\s+also\s+(?=\w)|""" +
                             """(?i)(?<=\w)\s+plus\s+(?=\w)|""" +
                             """(?i)(?<=\w)\s+and\s+(?=(?:do\s+i|did\s+i|is\s+the|somehow|also|then|maybe)\b)|""" +
-                            // Bare "and" after protected compounds are substituted.
                             """(?i)(?<=\w)\s+and\s+(?=\w)""",
                     ),
                 ).map { part ->
-                    var cleaned = part.trim()
+                    var cleaned = part.trim().replace("⟦IFTHEN⟧", "then")
                     for ((token, original) in protected) {
                         cleaned = cleaned.replace(token, original)
                     }
@@ -696,7 +814,7 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
                         .replace(Regex("""^\d+[\.\)]\s*"""), "")
                         .replace(
                             Regex(
-                                """(?i)^(?:do\s+i\s+|did\s+i\s+(?:ever\s+)?|and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|then\s+somehow\s+|and\s+then\s+|then\s+|also\s+|plus\s+|and\s+|maybe\s+|oh\s+|wait\s+)""",
+                                """(?i)^(?:do\s+i\s+|did\s+i\s+(?:ever\s+)?|and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|then\s+somehow\s+|and\s+then\s+|afterwards?\s+|meanwhile\s+|besides\s+|i\s+need\s+|(?:and|also|plus|then|maybe|oh|wait|btw|just|actually|ugh)\s+)+""",
                             ),
                             "",
                         )
@@ -706,21 +824,81 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
                             ),
                             "",
                         )
-                        .replace(Regex("""(?i)^stop\s+\w+\s+"""), "") // "stop doomscrolling" noise before real action
+                        .replace(Regex("""(?i)^stop\s+\w+\s+"""), "")
                         .trim()
-                }.filter { it.length > 2 && it.lowercase() !in BRAINDUMP_FILLER }
+                }.filter { part ->
+                    val lower = part.lowercase()
+                    part.length > 2 &&
+                        lower !in BRAINDUMP_FILLER &&
+                        !lower.matches(Regex("""^(?:don't|do not)\b.*""")) &&
+                        !lower.matches(Regex("""^(?:which|that)\s+was\b.*"""))
+                }
 
-        return parts.ifEmpty { listOf(rawText.trim()) }.distinct().take(8)
+        val distinct = parts.ifEmpty { listOf(rawText.trim()) }.distinct().take(12)
+        return repairUnderSplitTasks(rawText, distinct)
     }
 
+    private val TRIAGE_QUICK =
+        Regex(
+            """\b(email|reply|confirm|text|call|message|appointment|renew|rsvp|stamp|fridge|form|min\b|minute|quick|one-line|cups)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val TRIAGE_MICRO_QUICK =
+        Regex(
+            """\b(rinse|toss|tap|hang|flip|wipe|set out|doorbell|junk mail|towel|mug|porch light|stove)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val TRIAGE_MICRO_FEATURE =
+        Regex(
+            """\b(straighten|scrub|zip|untie|align|center|plug|click|put the cup|shoes)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val TRIAGE_DEPTH_FEATURE =
+        Regex(
+            """\b(reorganize|organize|sort)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val TRIAGE_MINUTE =
+        Regex("""\b(\d+-minute|\d+\s*min(?:ute)?s?|minute)\b""", RegexOption.IGNORE_CASE)
+    private val TRIAGE_COMM_VERB =
+        Regex("""\b(email|reply|call|message|text)\b""", RegexOption.IGNORE_CASE)
+    private val TRIAGE_STRONG_QUICK =
+        Regex("""\b(one-line|cups|\d+\s*min|2 min|5 min|quick call|quick)\b""", RegexOption.IGNORE_CASE)
+    // Avoid bare "tonight" — it false-triggers titles like "skim tonight's reading".
+    private val TRIAGE_URGENT =
+        Regex("""\b(due|tomorrow|asap|eod|end of day|\d{1,2}\s*(?:am|pm))\b""", RegexOption.IGNORE_CASE)
+    private val TRIAGE_TINY_CONFIRM =
+        Regex("""\b(confirm|rsvp)\b""", RegexOption.IGNORE_CASE)
+    private val TRIAGE_TINY_TIME =
+        Regex("""\b(\d+\s*sec|10 sec|1 min|2 min)\b""", RegexOption.IGNORE_CASE)
+    private val TRIAGE_HEAVY =
+        Regex(
+            """\b(grant|proposal|manuscript|thesis|dissertation|10-page|40-page|research paper|lit review|tax|personal statement|pipeline|internship|ikea|rebuild|remodel|appendix|compliance|memo|redlines?|okr|packet|deep-work|deep work|budget|spreadsheet|yard|gate|latch|basement|fence|storage)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val TRIAGE_HEAVY_PAYLOAD =
+        Regex(
+            """\b(\d+-page|pages?|memo|redlines?|remodel|sealed bids|appendix|lit review|deep-work|deep work|compliance|okr|packet|spreadsheet|budget)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+
     private val BRAINDUMP_FILLER =
-        setOf("idk", "somehow", "later maybe", "maybe", "and", "also", "plus", "or", "then", "wait", "oh")
+        setOf("idk", "somehow", "later maybe", "maybe", "and", "also", "plus", "or", "then", "wait", "oh", "btw")
 
     private val BRAINDUMP_PROTECTED_AND =
         listOf(
             "research and development",
             "rock and roll",
             "bread and butter",
+            "trial and error",
+            "terms and conditions",
+            "pros and cons",
+            "also known as",
+            "salt and pepper",
+            "black and white",
+            "give and take",
+            "bits and pieces",
+            "by and large",
         )
 
     // ==========================================

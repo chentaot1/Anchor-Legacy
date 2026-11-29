@@ -37,6 +37,9 @@ dependencies {
     // Apache PDFBox for on-device PDF syllabus text extraction
     implementation("org.apache.pdfbox:pdfbox:3.0.3")
 
+    // Multitask TinyBERT dump/triage (CPU)
+    implementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
+
     // Test
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
