@@ -16,7 +16,7 @@ Captain must help users **start and reorganize work** without sending task text 
 | Local inference | Privacy / offline promise; Windows already uses `llama-server` |
 | ~1 s class latency | A “tiny next step” that takes several seconds kills the coaching moment |
 | Reliable structured output | Breakdown/replan must become milestones/tasks in-app |
-| Laptop CPU | Ship path is consumer hardware, not a research GPU box |
+| Laptop CPU | Ship path is consumer hardware, not a research GPU box; acceptance latency was measured on an aging U-series CPU (see Outcome) |
 
 **Scope call:** Brain dump / triage already worked on tuned **GLiNER**. This work covered only **generative** Captain (breakdown, replan, chat)—not “one model for every AI surface.”
 
@@ -54,7 +54,13 @@ We did **not** weaken Anchor’s coach contract to match a weak model. For ~65M 
 
 ## Outcome
 
-Acceptance suite on the evaluation laptop (greedy JSON; chat ~0.4)—4 core + 5 held-out prompts:
+Acceptance suite (greedy JSON; chat ~0.4)—4 core + 5 held-out prompts—measured on a **low-power 2018-class laptop**, not a gaming or M-series machine:
+
+| | |
+|---|---|
+| CPU | Intel Core **i5-8350U** @ 1.70 GHz (8 logical processors; max ~1.9 GHz) |
+| RAM | **~16 GB** |
+| Runtime | Windows · `llama-server` · CPU inference (no discrete GPU required for this result) |
 
 | Suite | Mean score | Mean latency |
 |---|---:|---:|
@@ -62,7 +68,9 @@ Acceptance suite on the evaluation laptop (greedy JSON; chat ~0.4)—4 core + 5 
 | Held-out (5) | **0.92** | ~1 s |
 | **Overall (9)** | **0.93** | **~1.0 s** |
 
-**Ship posture:** Supra Q8 base GGUF + Captain “ship” LoRA via `llama-server --lora`; GLiNER unchanged for triage; temp ~0 for JSON, ~0.4 for chat.
+Same-machine comparisons (e.g. SmolLM2-360M ~3.7 s) used this hardware. Stronger modern laptops should generally be faster; the ~1 s figure is a **weak-hardware floor**, not a best-case demo.
+
+**Ship posture (product default):** one **merged** Supra-Captain Q8 GGUF on `llama-server` / Android JNI (LoRA remains the train→merge path). GLiNER for dump/triage is the **next** version; until then dump/triage stay heuristics and/or the same GGUF+grammar. Temp ~0 for JSON, ~0.4 for chat. See [merged GGUF ship design](superpowers/specs/2026-11-28-captain-merged-gguf-ship-design.md).
 
 ### Honest limits
 
@@ -73,9 +81,9 @@ Acceptance suite on the evaluation laptop (greedy JSON; chat ~0.4)—4 core + 5 
 
 ### Follow-ups
 
-- Wire the ship adapter into default desktop configuration and release notes  
+- Land merged Captain Q8 as Android + desktop default (hard cut from MiniCPM); see [ship design](superpowers/specs/2026-11-28-captain-merged-gguf-ship-design.md)  
 - Add a CI-friendly smoke that runs a tiny subset of the Captain bench when weights are present  
-- Android LoRA parity with the desktop `llama-server` path  
+- Next version: GLiNER ONNX for dump/triage (not this ship)  
 
 ---
 

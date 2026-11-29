@@ -35,15 +35,16 @@ Chosen option: **“Supra2.5-Pro-Instruct Q8 + Captain LoRA on llama-server”**
 - Good, because generative Captain can stay local and interactive without a larger default model
 - Good, because dump/triage remain on GLiNER (job split stays clear)
 - Good, because LoRA can be iterated without replacing the base GGUF each time
-- Bad, because Settings / release wiring and Android LoRA parity are still follow-up work
+- Bad, because Settings / release wiring for the **merged** ship GGUF (Android + desktop default; MiniCPM hard cut) is still follow-up work — see `docs/superpowers/specs/2026-11-28-captain-merged-gguf-ship-design.md`
+- Bad, because dump/triage GLiNER on-device is deferred to a later version
 - Bad, because a ~65M specialized model can still produce awkward phrasing on edge chat prompts
 - Bad, because distributing adapters requires checking base-model and any dataset licenses
 
 ### Confirmation
 
 - Product acceptance suite via `tools/bench_supra_final_greedy.py` (greedy JSON, chat temp ~0.4): mean of rubric axes for JSON validity, first-step fidelity, verbatim replan titles, and second-person chat—9 prompts (4 core + 5 held-out), not a public leaderboard
-- Core mean ~0.95, held-out5 mean ~0.92, overall ~0.93, mean latency ~1.0 s on the evaluation laptop
-- Runtime path: base Q8 GGUF + `--lora` ship adapter (not Transformers CPU eval for shipping claims)
+- Core mean ~0.95, held-out5 mean ~0.92, overall ~0.93, mean latency ~1.0 s on the evaluation laptop: **Intel Core i5-8350U** @ 1.70 GHz (8 logical processors, max ~1.9 GHz), **~16 GB RAM**, Windows `llama-server` CPU inference (no discrete GPU required for this result). Same-machine option comparisons; treat ~1 s as a weak-hardware floor
+- Runtime path for evaluation: base Q8 GGUF + `--lora` (or equivalent merged GGUF); product default is moving to a **single merged** Q8 GGUF so Android JNI and desktop share one file (not Transformers CPU eval for shipping claims)
 
 ## Pros and Cons of the Options
 
