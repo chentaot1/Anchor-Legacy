@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Merge Supra Captain LoRA into base HF weights, then export Q8 GGUF for llama-server.
+
+Fast path for product: quality of LoRA + speed of GGUF (~1s like untuned Supra).
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+import torch
+from peft import PeftModel
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+CACHE = Path(r"C:\Users\CT\Downloads\anchor-bench-models")
+DEFAULT_ADAPTER = Path(r"C:\opt\cursor\artifacts\supra-captain-lora-chat\final")
+MERGED_DIR = CACHE / "Supra2.5-Pro-Instruct-captain-merged"
+GGUF_OUT = Path(r"C:\Users\CT\Downloads\anchor-bench-models\Supra2.5-Captain-LoRA-Q8_0.gguf")
+LLAMA_QUANTIZE = Path(
+    r"C:\Users\CT\AppData\Local\Microsoft\WinGet\Packages"
+    r"\ggml.llamacpp_Microsoft.Winget.Source_8wekyb3d8bbwe\llama-quantize.exe"
+)
+CONVERT_DIR = CACHE / "llama-cpp-convert"
+
+
+def merge(adapter: Path, out_dir: Path) -> Path:
+    base = CACHE / "Supra2.5-Pro-Instruct"
+    if not (base / "config.json").exists():
+        raise SystemExit(f"missing base at {base}")
+    print(f"Merging {adapter} into {base} -> {out_dir}", flush=True)
+    tok = AutoTokenizer.from_pretrained(str(base))
+    model = AutoModelForCausalLM.from_pretrained(
+        str(base),
+        torch_dtype=torch.float32,
+        device_map="cpu",
+    )
+    model = PeftModel.from_pretrained(model, str(adapter))
+    merged = model.merge_and_unload()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    merged.save_pretrained(str(out_dir), safe_serialization=True)
+    tok.save_pretrained(str(out_dir))
+    print("Merge done", flush=True)
+    return out_dir
+
+
+def ensure_convert_script() -> Path:
+    CONVERT_DIR.mkdir(parents=True, exist_ok=True)
+    script = CONVERT_DIR / "convert_hf_to_gguf.py"
+    if script.exists():
+        return script
+    print("Fetching llama.cpp convert_hf_to_gguf.py ...", flush=True)
+    # Minimal fetch: sparse checkout is heavy; curl the file + gguf package.
+    import urllib.request
+
+    url = (
+        "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/convert_hf_to_gguf.py"
+    )
+    urllib.request.urlretrieve(url, script)
+    return script
+
+
+def convert_to_gguf(merged: Path, gguf: Path) -> Path:
+    script = ensure_convert_script()
+    f16 = gguf.with_name(gguf.stem.replace("Q8_0", "f16") + ".gguf")
+    if "Q8_0" in gguf.name:
+        f16 = gguf.with_name(gguf.name.replace("Q8_0", "f16"))
+    else:
+        f16 = gguf.with_suffix("").with_name(gguf.stem + "-f16.gguf")
+
+    print(f"Converting HF -> GGUF f16 via {script}", flush=True)
+    subprocess.check_call(
+        [
+            sys.executable,
+            str(script),
+            str(merged),
+            "--outfile",
+            str(f16),
+            "--outtype",
+            "f16",
+        ]
+    )
+    if not LLAMA_QUANTIZE.exists():
+        raise SystemExit(f"missing {LLAMA_QUANTIZE}")
+    print(f"Quantizing -> {gguf}", flush=True)
+    subprocess.check_call([str(LLAMA_QUANTIZE), str(f16), str(gguf), "Q8_0"])
+    print(f"Wrote {gguf}", flush=True)
+    return gguf
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--adapter", type=Path, default=DEFAULT_ADAPTER)
+    ap.add_argument("--skip-merge", action="store_true")
+    ap.add_argument("--skip-gguf", action="store_true")
+    args = ap.parse_args()
+
+    if not args.skip_merge:
+        merge(args.adapter, MERGED_DIR)
+    if not args.skip_gguf:
+        # gguf python dep required by convert script
+        try:
+            import gguf  # noqa: F401
+        except ImportError:
+            subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "gguf", "sentencepiece"])
+        convert_to_gguf(MERGED_DIR, GGUF_OUT)
+    print(f"READY {GGUF_OUT}", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

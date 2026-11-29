@@ -2,9 +2,7 @@
 
 ## The problem and intended users
 
-A student can know an assignment matters and still struggle to begin it. Deadlines, course materials, distractions, and planning tools often live in separate places. Anchor explores a single workflow: capture work, find an achievable first action, protect a focus session, and resume after an interruption.
-
-The project is developed through iterative debugging. Its intended benefit is practical support for students with executive-function difficulties. There are no established adoption figures, measured improvements in grades or focus, clinical results, or nonprofit deployments to report. Broader accessibility and community impact remain goals to validate with users.
+A student can know an assignment matters and still struggle to begin it. Deadlines, course materials, distractions, and planning tools often live in separate places. Anchor is a single workflow: capture work, find an achievable first action, protect a focus session, and resume after an interruption—aimed at students with executive-function difficulties. There are no clinical efficacy claims and no published adoption metrics yet; usefulness still needs broader user validation.
 
 ## What the repository implements
 
@@ -12,11 +10,11 @@ Anchor has Android and Windows desktop clients. The shared module contains commo
 
 The workflow includes tasks and milestones, a timeline, syllabus records, focus sessions, and a progress garden. The AI studio supports task breakdown, brain-dump capture, triage, replanning, and conversation. Desktop connects pending syllabus records to the AI context and uses deterministic answers for supported deadline questions.
 
-The current source includes desktop fixes for executable/website identity, focus-only scope checks, stricter breakdown validation, syllabus context, and additional blocking/settings behavior. These changes require rebuilding an existing desktop installation. The public repository starts from a fresh publication snapshot; earlier development history is backed up locally.
+Desktop includes executable/website identity handling, focus-only scope checks, stricter breakdown validation, syllabus context for the AI, and blocking/settings behavior. Rebuilding is required to pick up those changes on an existing install.
 
 ## Decisions and tradeoffs
 
-**Local inference.** GGUF models run through llama.cpp on the user's machine. This avoids needing a hosted-model request for the core inference path and permits offline use. It also makes model size, packaging, hardware, and latency part of the product experience. Git excludes the weights; Android's offline installation package bundles a verified model, making that package large.
+**Local inference.** GGUF models run through llama.cpp on the user's machine—offline by default, with model size, packaging, and latency as product constraints. Weights stay out of git; Android’s offline package bundles a verified model and is large. Generative Captain choice (Supra Q8 + LoRA vs larger instruct models): [ADR 0001](decisions/0001-captain-supra-lora.md) and [case study](captain-slm-selection.md).
 
 **Useful behavior before model availability.** Deterministic intent routing and task-specific scaffolds provide an immediate response. When a model is available, it refines the scaffold. An invalid decomposition returns to the scaffold rather than showing an arbitrary list.
 
@@ -36,9 +34,7 @@ These checks improve the boundary around the model but do not prove semantic cor
 
 On October 2, 2026, the desktop Gradle test suite passed **92 tests with zero failures, errors, or skips**. Regression tests cover the app-versus-website distinction, scope checks outside focus, task routing, breakdown parsing, and syllabus relevance/deadline behavior. Other desktop tests cover existing policy, database, and platform helpers.
 
-For a new developer, begin with the README, run `:desktopApp:test`, then trace `DesktopSmartRouter` into `DesktopAiEngine`. The blocker entry point is `DesktopProcessMonitor`; syllabus context is selected by `DesktopAcademicContext`. Run `:app:testDebugUnitTest` when changing Android behavior. Native window blocking, accessibility permissions, installation/update flows, and real-device behavior also need manual verification on their supported platforms.
-
-AI coding assistance has supported implementation and debugging. Model-generated code and model-generated plans both require human review. This case study does not attribute the development to a particular hosted model or claim that a fine-tuned model's filename establishes use of the Claude API.
+For a new developer: start with the README, run `:desktopApp:test`, then trace `DesktopSmartRouter` → `DesktopAiEngine`. Blocker entry: `DesktopProcessMonitor`; syllabus context: `DesktopAcademicContext`. Run `:app:testDebugUnitTest` for Android unit coverage. Native window blocking, accessibility permissions, install/update flows, and real-device behavior still need manual checks on each platform.
 
 ## Remaining work
 
