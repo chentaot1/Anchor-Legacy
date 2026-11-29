@@ -179,9 +179,11 @@ class ModelDownloadManager(
 
     companion object {
         const val STORAGE_RESERVE = 500_000_000L
-        const val MODEL_FILENAME = "MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0.gguf"
+        const val MODEL_FILENAME = DesktopInferenceProfile.MODEL_FILENAME
         const val Q4_FILENAME = MODEL_FILENAME
-        const val DEFAULT_MODEL_URL = "https://huggingface.co/GnLOLot/MiniCPM5-1B-Claude-Opus-Fable5-Thinking-GGUF/resolve/main/MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0.gguf"
+        /** Intended ship host; release only after public upload matches pinned bytes/SHA-256. */
+        const val DEFAULT_MODEL_URL =
+            "https://huggingface.co/chentaot1/Supra2.5-Captain-GGUF/resolve/main/Supra2.5-Captain-Q8_0.gguf"
         const val Q4_MODEL_URL = DEFAULT_MODEL_URL
     }
 }

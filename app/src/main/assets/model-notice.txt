@@ -1,6 +1,7 @@
-Bundled model: MiniCPM5-1B-Claude-Opus-Fable5-Thinking Q8_0
-Source: https://huggingface.co/GnLOLot/MiniCPM5-1B-Claude-Opus-Fable5-Thinking-GGUF
-Base: https://huggingface.co/openbmb/MiniCPM5-1B
-License: Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0)
-SHA-256: 8125095ae223278e728adb4148a8a466cec920929c1de5a5f5ebcb479ec31a2c
-The exact GGUF file used by Anchor Desktop is bundled for offline installation.
+Optional model: Supra2.5-Captain Q8_0 (merged Captain LoRA into Supra2.5-Pro-Instruct)
+Filename: Supra2.5-Captain-Q8_0.gguf
+Bytes: 71828160
+SHA-256: 2e08e8b81c1280757099149fd2b02067b2326a2fbb1f9243ac98a7dd470385ca
+Base model: Supra2.5-Pro-Instruct (Qwen3-architecture ~65M instruct)
+License: follow base-model / Apache-2.0 terms as published with the weights host
+Product default is a single merged GGUF (no runtime LoRA). Weights are not shipped in git.

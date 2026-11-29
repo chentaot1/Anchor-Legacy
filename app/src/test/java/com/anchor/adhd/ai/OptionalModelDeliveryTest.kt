@@ -44,6 +44,16 @@ class OptionalModelDeliveryTest {
     }
     @After fun tearDown() { prefsScope.cancel() }
 
+    @Test fun catalogPinsCaptainMergedGguf() {
+        val e = ModelCatalog.entries.single()
+        assertEquals(DesktopInferenceProfile.MODEL_FILENAME, e.filename)
+        assertEquals(DesktopInferenceProfile.MODEL_SHA256, e.sha256)
+        assertEquals(DesktopInferenceProfile.MODEL_BYTES, e.sizeBytes)
+        assertFalse(e.label.contains("MiniCPM", ignoreCase = true))
+        assertFalse(e.url.contains("MiniCPM5", ignoreCase = true))
+        assertEquals("captain-q8", e.id)
+    }
+
     private val bytes = "GGUFverified test fixture".toByteArray()
     private fun hash(data: ByteArray) = MessageDigest.getInstance("SHA-256").digest(data)
         .joinToString("") { "%02x".format(it.toInt() and 255) }

@@ -20,14 +20,15 @@ data class ModelCatalogEntry(
 object ModelCatalog {
     val entries = listOf(
         ModelCatalogEntry(
-            id = "q8",
-            label = "MiniCPM5-1B Claude-Opus-Fable5 Thinking Q8_0",
-            subtitle = "Optional download · CPU profile · reasoning off",
+            id = "captain-q8",
+            label = "Captain · Supra Q8 (on-device)",
+            subtitle = "Optional download · merged Captain GGUF · CPU",
             filename = ModelDownloadManager.MODEL_FILENAME,
             url = ModelDownloadManager.DEFAULT_MODEL_URL,
             sizeBytes = DesktopInferenceProfile.MODEL_BYTES,
             quant = "Q8_0",
-            recommendedForRamGb = 8
+            recommendedForRamGb = 4,
+            sha256 = DesktopInferenceProfile.MODEL_SHA256
         )
     )
 
