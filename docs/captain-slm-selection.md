@@ -70,7 +70,7 @@ Acceptance suite (greedy JSON; chat ~0.4)—4 core + 5 held-out prompts—measur
 
 Same-machine comparisons (e.g. SmolLM2-360M ~3.7 s) used this hardware. Stronger modern laptops should generally be faster; the ~1 s figure is a **weak-hardware floor**, not a best-case demo.
 
-**Ship posture (product default):** one **merged** Supra-Captain Q8 GGUF on `llama-server` / Android JNI (LoRA remains the train→merge path). GLiNER for dump/triage is the **next** version; until then dump/triage stay heuristics and/or the same GGUF+grammar. Temp ~0 for JSON, ~0.4 for chat. See [merged GGUF ship design](superpowers/specs/2026-11-28-captain-merged-gguf-ship-design.md).
+**Ship posture (product default):** one **merged** Supra-Captain Q8 GGUF (`Supra2.5-Captain-Q8_0.gguf`, 71,828,160 bytes, SHA-256 `2e08e8b81c1280757099149fd2b02067b2326a2fbb1f9243ac98a7dd470385ca`) on `llama-server` / Android JNI (LoRA remains the train→merge path). Acceptance: ~0.93 mean @ ~0.65–1.0 s on i5-8350U-class CPU without `--lora`. GLiNER for dump/triage is the **next** version; until then dump/triage stay heuristics and/or the same GGUF+grammar. Temp 0 for JSON, ~0.4 for chat. See [merged GGUF ship design](superpowers/specs/2026-11-28-captain-merged-gguf-ship-design.md).
 
 ### Honest limits
 

@@ -119,7 +119,7 @@ Today's Windows focus minutes count saved work by its completion timestamp, matc
 
 ## Android model and APK
 
-The optional model is **MiniCPM5-1B-Claude-Opus-Fable5-Thinking Q8_0**. This is a local GGUF artifact; its name does not imply a hosted Claude API integration. The pinned weight file is 1,153,529,792 bytes. Model weights stay out of Git and new APKs.
+The optional model is **Supra2.5-Captain-Q8_0** (merged Captain LoRA into Supra2.5-Pro-Instruct). Filename `Supra2.5-Captain-Q8_0.gguf`, **71,828,160** bytes, SHA-256 `2e08e8b81c1280757099149fd2b02067b2326a2fbb1f9243ac98a7dd470385ca`. Weights stay out of Git and new APKs. Product default is a single merged GGUF (no runtime `--lora`).
 
 Test, build, and inspect the resulting model-free APK:
 
@@ -130,7 +130,7 @@ python tools/verify_android_apk.py
 
 No model download or staging is required to build. The APK verifier rejects GGUF weights and checks the ARM64 JNI library. Native inference uses a pinned, hash-checked llama.cpp b9371 source archive; the default Android build targets ARM64. A locally staged GGUF is excluded from packaging too.
 
-First-run onboarding offers an optional 1.2 GB download from Hugging Face or Skip for now. Settings → AI provides it later. Allow the model's size plus 500 MB free space if enabling local AI. Pause/retry preserves and resumes partial bytes; checksums are verified before activation. Existing installed models are retained. Build intermediates and emulator disks require additional development storage.
+First-run onboarding offers an optional ~69 MB download from Hugging Face or Skip for now. Settings → AI provides it later. Allow the model's size plus 500 MB free space if enabling local AI. Pause/retry preserves and resumes partial bytes; checksums are verified before activation. Existing installed models are retained. Build intermediates and emulator disks require additional development storage.
 
 The retained GPL preview 5 download still bundles its model; this change applies to newly built APKs. See [F-Droid preparation](fdroid.md) for the SDK-free edition's submission requirements.
 

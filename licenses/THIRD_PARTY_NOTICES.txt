@@ -7,9 +7,11 @@ Windows includes Microsoft OpenJDK 17.0.20.1+1-LTS under GPL-2.0 with Classpath 
 Its complete legal directory is preserved under runtime/legal in the installation.
 Matching runtime source: https://github.com/microsoft/openjdk-jdk17u/tree/3a8c0bd1eefc84208d0d3abd89d01ef0a63a5002
 The release also supplies that source archive. Build instructions: doc/building.md in that archive.
-Android model: MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0, GnLOLot / OpenBMB, Apache-2.0.
-Model publisher: https://huggingface.co/GnLOLot/MiniCPM5-1B-Claude-Opus-Fable5-Thinking-GGUF
-Model SHA-256: 8125095ae223278e728adb4148a8a466cec920929c1de5a5f5ebcb479ec31a2c
+Optional model: Supra2.5-Captain-Q8_0 (merged Captain LoRA into Supra2.5-Pro-Instruct / Qwen3-class ~65M).
+Intended host: https://huggingface.co/chentaot1/Supra2.5-Captain-GGUF
+Model bytes: 71828160
+Model SHA-256: 2e08e8b81c1280757099149fd2b02067b2326a2fbb1f9243ac98a7dd470385ca
+Follow base-model / host license terms for the weights.
 Bundled display font: Newsreader (Production Type, Copyright 2020 The Newsreader Project Authors, https://github.com/productiontype/Newsreader), SIL Open Font License 1.1; see OFL-1.1.txt.
 Bundled body font: Atkinson Hyperlegible (Braille Institute of America, Inc., Copyright 2020 Braille Institute of America, Inc., https://www.brailleinstitute.org/freefont/), SIL Open Font License 1.1; see OFL-1.1.txt.
 
