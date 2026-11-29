@@ -33,6 +33,20 @@ class ChatTimeParsingTest {
     }
 
     @Test
+    fun parseBrainDumpWithoutModel_splitsMessyProseConnectors() {
+        val parsed = parseBrainDumpWithoutModel(
+            "ugh I still need to email my TA about extension, finish chem lab report, " +
+                "buy binders, and also maybe clean my desk but idk, and study for calc midterm somehow",
+        )
+        assertTrue(parsed.size >= 4)
+        assertTrue(parsed.any { it.contains("email", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("lab", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("binders", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("desk", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("calc", ignoreCase = true) })
+    }
+
+    @Test
     fun scanTime_inMinutes_setsFuture() {
         val now = 1_000_000_000L
         val result = scanTime("in 30 min", now)

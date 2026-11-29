@@ -226,18 +226,58 @@ object ChatIntentRouter {
         text.lowercase().replace(Regex("[.,!?]"), "").trim()
 }
 
-/** Splits a capture string on commas, semicolons, newlines, and "and" between items. */
+/** Splits a capture string on commas, semicolons, newlines, and connectors (and / also / plus). */
 fun splitCapture(text: String): List<String> {
     val parts = text
-        .split(Regex("""\s*[,;\n]\s*|(?<=\w)\s+and\s+(?=\w)"""))
+        .split(
+            Regex(
+                """\s*[,;\n]\s*|""" +
+                    """(?<=\w)\s+and\s+also\s+(?:maybe\s+)?(?=\w)|""" +
+                    """(?<=\w)\s+and\s+somehow\s+(?=\w)|""" +
+                    """(?<=\w)\s+and\s+then\s+(?=\w)|""" +
+                    """(?<=\w)\s+also\s+(?=\w)|""" +
+                    """(?<=\w)\s+plus\s+(?=\w)|""" +
+                    """(?<=\w)\s+and\s+(?=\w)""",
+            ),
+        )
         .map { it.trim().replace(Regex("""^\d+[\.\)]\s*"""), "") }
         .filter { it.isNotBlank() }
     return parts.ifEmpty { listOf(text.trim()) }
 }
 
-/** Line/comma split for brain dump when the on-device model is not loaded. */
-fun parseBrainDumpWithoutModel(text: String): List<String> =
-    splitCapture(text).take(8)
+/** Offline brain-dump parse when the on-device model is not loaded. */
+fun parseBrainDumpWithoutModel(text: String): List<String> {
+    var cleaned = text.trim()
+    if (cleaned.isBlank()) return emptyList()
+    cleaned = cleaned
+        .replace(
+            Regex("""^(?:ugh\s+)?(?:i\s+)?(?:still\s+)?(?:need\s+to|have\s+to|gotta|should)\s+""", RegexOption.IGNORE_CASE),
+            "",
+        )
+        .replace(
+            Regex("""^(?:aaaa+\s+)?i\s+keep\s+thinking\s+about\s+how\s+i\s+should\s+(?:finally\s+)?""", RegexOption.IGNORE_CASE),
+            "",
+        )
+        .replace(Regex("""^brain\s+is\s+foggy\s*[—\-:]?\s*(?:need\s+to\s+)?""", RegexOption.IGNORE_CASE), "")
+        .trim()
+    val parts = splitCapture(cleaned)
+        .map {
+            it.trim()
+                .removePrefix("-").removePrefix("•").removePrefix("*")
+                .replace(Regex("""^\d+[\.\)]\s*"""), "")
+                .replace(
+                    Regex(
+                        """^(?:and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|and\s+then\s+|also\s+|plus\s+|and\s+|maybe\s+)""",
+                        RegexOption.IGNORE_CASE,
+                    ),
+                    "",
+                )
+                .replace(Regex("""\s+(?:somehow|if\s+i\s+can|later\s+maybe|but\s+idk|idk)\s*$""", RegexOption.IGNORE_CASE), "")
+                .trim()
+        }
+        .filter { it.length > 2 && it.lowercase() !in setOf("idk", "somehow", "maybe", "and", "also", "plus", "or", "then") }
+    return parts.ifEmpty { listOf(text.trim()) }.distinct().take(8)
+}
 
 /**
  * Returns the reminder time (epoch millis) parsed from text, or null if none found.

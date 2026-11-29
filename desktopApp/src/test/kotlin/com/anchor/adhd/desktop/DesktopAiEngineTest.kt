@@ -137,11 +137,25 @@ class DesktopAiEngineTest {
         }
 
     @Test
+    fun parseBrainDump_splitsMessyProseConnectors() {
+        val dump =
+            "brain is foggy — need to renew parking permit, message group for presentation slides, " +
+                "print poster for fair, and somehow start the lit review, also water plants later maybe"
+        val parsed = DesktopAiEngine.parseBrainDump(dump)
+        assertTrue(parsed.size >= 4)
+        assertTrue(parsed.any { it.contains("parking", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("slides", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("poster", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("lit review", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("plants", ignoreCase = true) })
+    }
+
+    @Test
     fun triageTasksAsync_sortsByShortestQuickWinsWhenModelNotReady() =
         runTest {
             val tasks = listOf("Write entire research manuscript", "Email Dave", "Fix typo")
             val triaged = DesktopAiEngine.triageTasksAsync(tasks)
-            assertEquals("Fix typo", triaged.first())
+            assertEquals("Email Dave", triaged.first())
             assertEquals("Write entire research manuscript", triaged.last())
         }
 

@@ -265,7 +265,7 @@ $JSON_VALUE
     suspend fun triageTasksAsync(taskTitles: List<String>): List<String> {
         val client = llamaClient
         if (client == null || !isModelReady() || taskTitles.isEmpty()) {
-            return taskTitles.sortedBy { it.length } // Quick win heuristic: shortest tasks first
+            return triageTasksHeuristic(taskTitles)
         }
 
         val tasksBlock = taskTitles.joinToString("\n") { "- $it" }
@@ -278,7 +278,7 @@ $JSON_VALUE
 
         val result = client.complete(prompt, grammar = TRIAGE_GRAMMAR, nPredict = 256, temperature = 0.2f)
         if (result == null || result.content.isBlank()) {
-            return taskTitles.sortedBy { it.length }
+            return triageTasksHeuristic(taskTitles)
         }
 
         val jsonStr = extractJson(result.content)
@@ -291,7 +291,7 @@ $JSON_VALUE
             } catch (_: Exception) {
             }
         }
-        return taskTitles.sortedBy { it.length }
+        return triageTasksHeuristic(taskTitles)
     }
 
     suspend fun replanTasksAsync(missedTaskTitles: List<String>): Pair<List<String>, List<String>> {
@@ -570,18 +570,100 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
         return specificSteps.distinct().take(breakdownStepRange(granularity).last)
     }
 
-    fun parseBrainDump(rawText: String): List<String> =
-        rawText
-            .split("\n", ";")
-            .map {
-                it
-                    .trim()
-                    .removePrefix("-")
-                    .removePrefix("•")
-                    .removePrefix("*")
-                    .replace(Regex("""^\d+[\.\)]\s*"""), "")
-                    .trim()
-            }.filter { it.isNotBlank() && it.length > 2 }
+    /**
+     * Offline brain-dump split: newlines / ; / , / and / also / plus, with light lead-in cleanup.
+     * Prefer the Captain grammar path when the model is ready.
+     */
+    fun parseBrainDump(rawText: String): List<String> = parseBrainDumpHeuristic(rawText)
+
+    fun triageTasksHeuristic(taskTitles: List<String>): List<String> {
+        if (taskTitles.isEmpty()) return emptyList()
+        return taskTitles.sortedWith(
+            compareBy<String> { triageEffortRank(it) }.thenBy { it.length },
+        )
+    }
+
+    private fun triageEffortRank(title: String): Int {
+        val lower = title.lowercase()
+        val quick =
+            Regex(
+                """\b(email|reply|confirm|text|call|message|appointment|renew|min\b|minute|quick)\b""",
+                RegexOption.IGNORE_CASE,
+            )
+        val heavy =
+            Regex(
+                """\b(grant|proposal|manuscript|thesis|dissertation|10-page|research paper|lit review)\b""",
+                RegexOption.IGNORE_CASE,
+            )
+        return when {
+            quick.containsMatchIn(lower) -> 0
+            heavy.containsMatchIn(lower) -> 2
+            else -> 1
+        }
+    }
+
+    internal fun parseBrainDumpHeuristic(rawText: String): List<String> {
+        var text = rawText.trim()
+        if (text.isBlank()) return emptyList()
+        // Drop common ADHD dump lead-ins so the first real item can split cleanly.
+        text =
+            text
+                .replace(
+                    Regex(
+                        """^(?:ugh\s+)?(?:i\s+)?(?:still\s+)?(?:need\s+to|have\s+to|gotta|should)\s+""",
+                        RegexOption.IGNORE_CASE,
+                    ),
+                    "",
+                ).replace(
+                    Regex(
+                        """^(?:aaaa+\s+)?i\s+keep\s+thinking\s+about\s+how\s+i\s+should\s+(?:finally\s+)?""",
+                        RegexOption.IGNORE_CASE,
+                    ),
+                    "",
+                ).replace(
+                    Regex("""^brain\s+is\s+foggy\s*[—\-:]?\s*(?:need\s+to\s+)?""", RegexOption.IGNORE_CASE),
+                    "",
+                ).trim()
+
+        val parts =
+            text
+                .split(
+                    Regex(
+                        """\s*[,;\n]\s*|""" +
+                            """(?<=\w)\s+and\s+also\s+(?:maybe\s+)?(?=\w)|""" +
+                            """(?<=\w)\s+and\s+somehow\s+(?=\w)|""" +
+                            """(?<=\w)\s+and\s+then\s+(?=\w)|""" +
+                            """(?<=\w)\s+also\s+(?=\w)|""" +
+                            """(?<=\w)\s+plus\s+(?=\w)|""" +
+                            """(?<=\w)\s+and\s+(?=\w)""",
+                    ),
+                ).map { part ->
+                    part
+                        .trim()
+                        .removePrefix("-")
+                        .removePrefix("•")
+                        .removePrefix("*")
+                        .replace(Regex("""^\d+[\.\)]\s*"""), "")
+                        .replace(
+                            Regex(
+                                """^(?:and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|and\s+then\s+|also\s+|plus\s+|and\s+|maybe\s+)""",
+                                RegexOption.IGNORE_CASE,
+                            ),
+                            "",
+                        )
+                        .replace(
+                            Regex(
+                                """\s+(?:somehow|if\s+i\s+can|later\s+maybe|but\s+idk|idk)\s*$""",
+                                RegexOption.IGNORE_CASE,
+                            ),
+                            "",
+                        ).trim()
+                }.filter { it.length > 2 && it.lowercase() !in BRAINDUMP_FILLER }
+
+        return parts.ifEmpty { listOf(rawText.trim()) }.distinct().take(8)
+    }
+
+    private val BRAINDUMP_FILLER = setOf("idk", "somehow", "later maybe", "maybe", "and", "also", "plus", "or", "then")
 
     // ==========================================
     // Text & JSON Parsing Utilities
