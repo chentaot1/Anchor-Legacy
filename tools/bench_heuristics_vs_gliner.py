@@ -145,7 +145,73 @@ HELD_OUT_TRIAGE = [
     },
 ]
 
-# Recorded means from bench_gliner_tuned_schemas.py (tuned schemas run)
+# Adversarial / harder: fewer list cues, tricky "and", length traps, weak keyword overlap with our ranker
+HARD_BRAINDUMPS = [
+    {
+        "id": "hard_no_commas_runon",
+        "text": (
+            "before I forget I have to drop the lease renewal in the lobby mailbox "
+            "after that pick up Dexter from daycare by 5:40 "
+            "if there's time swing by the pharmacy for the steroid cream "
+            "and somehow open the FAFSA tab I've been avoiding "
+            "oh and water the basil so it doesn't die again"
+        ),
+        "expected_any": ["lease", "Dexter", "daycare", "pharmacy", "FAFSA", "basil"],
+    },
+    {
+        "id": "hard_nested_and_questions",
+        "text": (
+            "why is everything due Monday??? like do I finish the research and development writeup "
+            "for Capstone or do I finally book the DMV road test "
+            "wait also did I ever send Grandma the birthday photo "
+            "and is the cat's flea med monthly or did I invent that "
+            "ugh maybe just put gas in the car first"
+        ),
+        "expected_any": ["Capstone", "DMV", "Grandma", "flea", "gas"],
+    },
+    {
+        "id": "hard_slash_parenthetical_spiral",
+        "text": (
+            "brain soup = move the interview from Zoom→Teams (HR changed it) / "
+            "print the W-9 for the freelancing gig / "
+            "stop doomscrolling and actually stretch for PT "
+            "(therapist said 10 min) / "
+            "figure out why the dishwasher smells like wet dog "
+            "…and maybe apologize to Jordan about Thursday"
+        ),
+        "expected_any": ["Teams", "W-9", "stretch", "dishwasher", "Jordan"],
+    },
+]
+
+HARD_TRIAGE = [
+    {
+        "id": "hard_triage_length_trap",
+        # Quick win is the LONGEST string; heavy work is the SHORTEST — punishes pure length-sort.
+        "tasks": [
+            "Ship",  # intentionally vague short "heavy" stand-in: treat as heavy via pattern
+            "Send the one-line 'yes I'll bring cups' reply in the group chat about Saturday",
+            "Outline",
+            "Skim tonight's reading PDF headers only",
+        ],
+        "quick_pat": re.compile(r"one-line|group chat|cups|reply", re.I),
+        # Prefer real deep work last; "Ship" alone is a trap if length-sorted first.
+        "heavy_pat": re.compile(r"^Ship$|^Outline$", re.I),
+    },
+    {
+        "id": "hard_triage_no_easy_keywords",
+        "tasks": [
+            "Rebuild the entire data pipeline for the internship demo",
+            "Stamp the form on the fridge",
+            "Half-watch the recorded lecture while cooking",
+            "Assemble IKEA desk that has been in the box for 3 weeks",
+        ],
+        "quick_pat": re.compile(r"stamp|fridge|form", re.I),
+        "heavy_pat": re.compile(r"pipeline|internship demo|IKEA", re.I),
+    },
+]
+
+# NOTE: Prior GLiNER means used the old lenient keyword-in-blob scorer; not directly comparable
+# to score_braindump v2 (atomic/mash-aware). Keep as historical reference only.
 GLINER_PRIOR = {
     "fastino/gliner2.5-small-v1": {
         "braindump_mean_score": 0.893,
@@ -168,38 +234,99 @@ GLINER_PRIOR = {
 }
 
 
+def _cue_count(task: str, expected_any: list[str]) -> int:
+    lower = task.lower()
+    return sum(1 for e in expected_any if e.lower() in lower)
+
+
 def score_braindump(tasks: list[str], expected_any: list[str]) -> tuple[float, list[str]]:
+    """Strict dump score: mashed keyword blobs no longer get full credit.
+
+    - Count should be near the number of expected cues (not one mega-string).
+    - Each expected cue should land in a short task that isn't packing many cues.
+    - Long run-on tasks are penalized.
+    """
     notes: list[str] = []
     if not tasks:
         return 0.0, ["no_tasks"]
-    score = 0.3
-    if 2 <= len(tasks) <= 8:
-        score += 0.3
-    else:
-        notes.append(f"count={len(tasks)}")
+    n_exp = max(len(expected_any), 1)
+    n = len(tasks)
+
+    # Presence only (weak): cues appear somewhere — capped low so mash can't max out.
     joined = " ".join(tasks).lower()
-    hits = sum(1 for e in expected_any if e.lower() in joined)
-    score += 0.4 * (hits / max(len(expected_any), 1))
-    notes.append(f"keyword_cover={hits}/{len(expected_any)}")
-    return min(1.0, score), notes
+    present = sum(1 for e in expected_any if e.lower() in joined)
+    present_score = 0.15 * (present / n_exp)
+    notes.append(f"present={present}/{len(expected_any)}")
+
+    # Count near expected cue count
+    if abs(n - len(expected_any)) <= 1 and 2 <= n <= 8:
+        count_score = 0.25
+    elif 2 <= n <= 8:
+        count_score = 0.08
+        notes.append(f"count={n} ideal~{len(expected_any)}")
+    else:
+        count_score = 0.0
+        notes.append(f"count={n}")
+
+    # Atomic coverage: cue in a reasonably short task with few other cues
+    atomic = 0
+    mashed = 0
+    for e in expected_any:
+        el = e.lower()
+        owners = [t for t in tasks if el in t.lower()]
+        if not owners:
+            continue
+        best = min(owners, key=lambda t: (_cue_count(t, expected_any), len(t.split())))
+        cues_in_best = _cue_count(best, expected_any)
+        words = len(best.split())
+        if cues_in_best <= 2 and words <= 14:
+            atomic += 1
+        else:
+            mashed += 1
+            notes.append(f"mashed:{e}(cues={cues_in_best},words={words})")
+    atomic_score = 0.45 * (atomic / n_exp)
+    notes.append(f"atomic={atomic}/{len(expected_any)}")
+
+    mash_penalty = 0.25 * (mashed / n_exp)
+    long_blobs = sum(1 for t in tasks if len(t.split()) > 16)
+    long_penalty = min(0.3, 0.12 * long_blobs)
+    if long_blobs:
+        notes.append(f"long_blobs={long_blobs}")
+
+    score = 0.15 + present_score + count_score + atomic_score - mash_penalty - long_penalty
+    return max(0.0, min(1.0, round(score, 3))), notes
 
 
 def score_triage(ordered: list[str], case: dict) -> tuple[float, list[str]]:
     notes: list[str] = []
     if not ordered:
         return 0.0, ["empty"]
-    score = 0.35
+    score = 0.25
     if len(ordered) == len(case["tasks"]):
-        score += 0.25
+        score += 0.2
+    else:
+        notes.append("len_mismatch")
+
     if case["quick_pat"].search(ordered[0] or ""):
-        score += 0.25
+        score += 0.3
         notes.append("quick_first")
     else:
         notes.append("quick_not_first")
+        # Extra hit if we clearly did naive shortest-first.
+        if ordered[0] == min(case["tasks"], key=len):
+            score -= 0.15
+            notes.append("shortest_first_penalty")
+
     if case["heavy_pat"].search(ordered[-1] or ""):
-        score += 0.15
+        score += 0.25
         notes.append("heavy_last")
-    return min(1.0, score), notes
+    else:
+        notes.append("heavy_not_last")
+        if ordered[-1] == max(case["tasks"], key=len) and case["quick_pat"].search(ordered[-1] or ""):
+            score -= 0.1
+            notes.append("longest_quick_last_penalty")
+
+    return max(0.0, min(1.0, round(score, 3))), notes
 
 
 def parse_braindump_heuristic(raw_text: str) -> list[str]:
@@ -391,9 +518,19 @@ def main() -> int:
         triage_cases=HELD_OUT_TRIAGE,
     )
 
+    print("=== Anchor heuristics (HARD adversarial — no retune) ===", flush=True)
+    hard = run_method(
+        "anchor_heuristics_hard",
+        parse_braindump_heuristic,
+        triage_heuristic,
+        brain_cases=HARD_BRAINDUMPS,
+        triage_cases=HARD_TRIAGE,
+    )
+
     payload = {
         "anchor_heuristics": heur,
         "anchor_heuristics_heldout": held,
+        "anchor_heuristics_hard": hard,
         "gliner_prior_tuned_schemas": GLINER_PRIOR,
     }
     out_json = OUT / "heuristics-vs-gliner-bench.json"
@@ -403,46 +540,25 @@ def main() -> int:
     lines = [
         "# Anchor heuristics vs GLiNER",
         "",
-        "## Original suite (tuned-on)",
+        "## Summary",
         "",
-        "| Method | Brain mean | Triage mean | Brain ms | Triage ms |",
-        "|---|---:|---:|---:|---:|",
-        (
-            f"| **anchor_heuristics** | **{heur['braindump_mean_score']:.3f}** | "
-            f"**{heur['triage_mean_score']:.3f}** | {heur['braindump_mean_latency_ms']:.2f} | "
-            f"{heur['triage_mean_latency_ms']:.2f} |"
-        ),
-    ]
-    for name, prior in GLINER_PRIOR.items():
-        short = name.split("/")[-1]
-        lines.append(
-            f"| {short} (prior tuned) | {prior['braindump_mean_score']:.3f} | "
-            f"{prior['triage_mean_score']:.3f} | {prior['braindump_mean_latency_ms']:.0f} | "
-            f"{prior['triage_mean_latency_ms']:.0f} |"
-        )
-    lines += [
+        "| Suite | Brain mean | Triage mean |",
+        "|---|---:|---:|",
+        f"| Original | {heur['braindump_mean_score']:.3f} | {heur['triage_mean_score']:.3f} |",
+        f"| Held-out | {held['braindump_mean_score']:.3f} | {held['triage_mean_score']:.3f} |",
+        f"| **HARD (adversarial)** | **{hard['braindump_mean_score']:.3f}** | **{hard['triage_mean_score']:.3f}** |",
         "",
-        "## Held-out unique suite (never used in tuning)",
-        "",
-        "| Method | Brain mean | Triage mean | Brain ms | Triage ms |",
-        "|---|---:|---:|---:|---:|",
-        (
-            f"| **anchor_heuristics_heldout** | **{held['braindump_mean_score']:.3f}** | "
-            f"**{held['triage_mean_score']:.3f}** | {held['braindump_mean_latency_ms']:.2f} | "
-            f"{held['triage_mean_latency_ms']:.2f} |"
-        ),
-        "",
-        "### Held-out detail",
+        "## HARD detail (frozen heuristics — expect gaps)",
         "",
     ]
+    for b in hard["braindump"]:
+        lines.append(f"- brain `{b['id']}`: {b['score']:.2f} → {b['tasks']} ({', '.join(b['notes'])})")
+    for t in hard["triage"]:
+        lines.append(f"- triage `{t['id']}`: {t['score']:.2f} → {t['ordered']} ({', '.join(t['notes'])})")
+    lines += ["", "## Held-out detail", ""]
     for b in held["braindump"]:
         lines.append(f"- brain `{b['id']}`: {b['score']:.2f} → {b['tasks']} ({', '.join(b['notes'])})")
     for t in held["triage"]:
-        lines.append(f"- triage `{t['id']}`: {t['score']:.2f} → {t['ordered']} ({', '.join(t['notes'])})")
-    lines += ["", "### Original detail", ""]
-    for b in heur["braindump"]:
-        lines.append(f"- brain `{b['id']}`: {b['score']:.2f} → {b['tasks']} ({', '.join(b['notes'])})")
-    for t in heur["triage"]:
         lines.append(f"- triage `{t['id']}`: {t['score']:.2f} → {t['ordered']} ({', '.join(t['notes'])})")
     out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(
@@ -455,6 +571,10 @@ def main() -> int:
                 "heldout": {
                     "braindump_mean_score": held["braindump_mean_score"],
                     "triage_mean_score": held["triage_mean_score"],
+                },
+                "hard": {
+                    "braindump_mean_score": hard["braindump_mean_score"],
+                    "triage_mean_score": hard["triage_mean_score"],
                 },
             },
             indent=2,
