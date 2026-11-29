@@ -468,7 +468,8 @@ def run_method(
     }
 
 
-def try_live_gliner_small() -> dict | None:
+def load_live_gliner_small():
+    """Return (brain_fn, triage_fn) for fastino/gliner2.5-small-v1, or None."""
     try:
         from gliner2 import AutoExtractor  # type: ignore
     except Exception as e:
@@ -502,7 +503,7 @@ def try_live_gliner_small() -> dict | None:
         scored.sort()
         return [t for _, _, t in scored]
 
-    return run_method("gliner2.5-small-live", brain_fn, triage_fn)
+    return brain_fn, triage_fn
 
 
 def main() -> int:
@@ -518,7 +519,7 @@ def main() -> int:
         triage_cases=HELD_OUT_TRIAGE,
     )
 
-    print("=== Anchor heuristics (HARD adversarial — no retune) ===", flush=True)
+    print("=== Anchor heuristics (HARD adversarial) ===", flush=True)
     hard = run_method(
         "anchor_heuristics_hard",
         parse_braindump_heuristic,
@@ -527,59 +528,95 @@ def main() -> int:
         triage_cases=HARD_TRIAGE,
     )
 
+    gliner = load_live_gliner_small()
+    g_orig = g_held = g_hard = None
+    if gliner is not None:
+        brain_fn, triage_fn = gliner
+        print("=== GLiNER2.5-small live (original) ===", flush=True)
+        g_orig = run_method("gliner2.5-small", brain_fn, triage_fn)
+        print("=== GLiNER2.5-small live (held-out) ===", flush=True)
+        g_held = run_method(
+            "gliner2.5-small_heldout",
+            brain_fn,
+            triage_fn,
+            brain_cases=HELD_OUT_BRAINDUMPS,
+            triage_cases=HELD_OUT_TRIAGE,
+        )
+        print("=== GLiNER2.5-small live (HARD) ===", flush=True)
+        g_hard = run_method(
+            "gliner2.5-small_hard",
+            brain_fn,
+            triage_fn,
+            brain_cases=HARD_BRAINDUMPS,
+            triage_cases=HARD_TRIAGE,
+        )
+
     payload = {
+        "scoring": "v2_atomic_mash_aware",
         "anchor_heuristics": heur,
         "anchor_heuristics_heldout": held,
         "anchor_heuristics_hard": hard,
-        "gliner_prior_tuned_schemas": GLINER_PRIOR,
+        "gliner_small_original": g_orig,
+        "gliner_small_heldout": g_held,
+        "gliner_small_hard": g_hard,
+        "gliner_prior_tuned_schemas_old_scorer": GLINER_PRIOR,
     }
     out_json = OUT / "heuristics-vs-gliner-bench.json"
     out_md = OUT / "heuristics-vs-gliner-bench.md"
     out_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
+    def row(label: str, r: dict | None) -> str:
+        if not r:
+            return f"| {label} | — | — |"
+        return (
+            f"| {label} | {r['braindump_mean_score']:.3f} | {r['triage_mean_score']:.3f} |"
+        )
+
     lines = [
-        "# Anchor heuristics vs GLiNER",
+        "# Anchor heuristics vs GLiNER (scoring v2)",
         "",
         "## Summary",
         "",
-        "| Suite | Brain mean | Triage mean |",
+        "| Suite / method | Brain mean | Triage mean |",
         "|---|---:|---:|",
-        f"| Original | {heur['braindump_mean_score']:.3f} | {heur['triage_mean_score']:.3f} |",
-        f"| Held-out | {held['braindump_mean_score']:.3f} | {held['triage_mean_score']:.3f} |",
-        f"| **HARD (adversarial)** | **{hard['braindump_mean_score']:.3f}** | **{hard['triage_mean_score']:.3f}** |",
+        row("Original · heuristics", heur),
+        row("Original · GLiNER small", g_orig),
+        row("Held-out · heuristics", held),
+        row("Held-out · GLiNER small", g_held),
+        row("HARD · heuristics", hard),
+        row("HARD · GLiNER small", g_hard),
         "",
-        "## HARD detail (frozen heuristics — expect gaps)",
+        "## HARD detail",
+        "",
+        "### Heuristics",
         "",
     ]
     for b in hard["braindump"]:
-        lines.append(f"- brain `{b['id']}`: {b['score']:.2f} → {b['tasks']} ({', '.join(b['notes'])})")
+        lines.append(f"- brain `{b['id']}`: {b['score']:.2f} → {b['tasks']}")
     for t in hard["triage"]:
-        lines.append(f"- triage `{t['id']}`: {t['score']:.2f} → {t['ordered']} ({', '.join(t['notes'])})")
-    lines += ["", "## Held-out detail", ""]
-    for b in held["braindump"]:
-        lines.append(f"- brain `{b['id']}`: {b['score']:.2f} → {b['tasks']} ({', '.join(b['notes'])})")
-    for t in held["triage"]:
-        lines.append(f"- triage `{t['id']}`: {t['score']:.2f} → {t['ordered']} ({', '.join(t['notes'])})")
+        lines.append(f"- triage `{t['id']}`: {t['score']:.2f} → {t['ordered']}")
+    if g_hard:
+        lines += ["", "### GLiNER small", ""]
+        for b in g_hard["braindump"]:
+            lines.append(f"- brain `{b['id']}`: {b['score']:.2f} @ {b['latency_ms']:.0f}ms → {b['tasks']}")
+        for t in g_hard["triage"]:
+            lines.append(f"- triage `{t['id']}`: {t['score']:.2f} @ {t['latency_ms']:.0f}ms → {t['ordered']}")
     out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(
-        json.dumps(
-            {
-                "original": {
-                    "braindump_mean_score": heur["braindump_mean_score"],
-                    "triage_mean_score": heur["triage_mean_score"],
-                },
-                "heldout": {
-                    "braindump_mean_score": held["braindump_mean_score"],
-                    "triage_mean_score": held["triage_mean_score"],
-                },
-                "hard": {
-                    "braindump_mean_score": hard["braindump_mean_score"],
-                    "triage_mean_score": hard["triage_mean_score"],
-                },
-            },
-            indent=2,
-        )
-    )
+    summary = {
+        "heuristics": {
+            "original": {"brain": heur["braindump_mean_score"], "triage": heur["triage_mean_score"]},
+            "heldout": {"brain": held["braindump_mean_score"], "triage": held["triage_mean_score"]},
+            "hard": {"brain": hard["braindump_mean_score"], "triage": hard["triage_mean_score"]},
+        },
+        "gliner_small": None
+        if g_hard is None
+        else {
+            "original": {"brain": g_orig["braindump_mean_score"], "triage": g_orig["triage_mean_score"]},
+            "heldout": {"brain": g_held["braindump_mean_score"], "triage": g_held["triage_mean_score"]},
+            "hard": {"brain": g_hard["braindump_mean_score"], "triage": g_hard["triage_mean_score"]},
+        },
+    }
+    print(json.dumps(summary, indent=2))
     print(f"Wrote {out_md}")
     return 0
 
