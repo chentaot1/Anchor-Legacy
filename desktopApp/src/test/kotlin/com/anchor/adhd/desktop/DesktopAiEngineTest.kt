@@ -151,6 +151,35 @@ class DesktopAiEngineTest {
     }
 
     @Test
+    fun parseBrainDump_splitsHeldOutNightShiftProse() {
+        val dump =
+            "ok post-shift spiral: chart the last two vitals I forgot, text charge nurse that I covered " +
+                "bay 4, refill my badge battery, then somehow rewrite the incident note before bed, " +
+                "also toss scrubs in the wash later"
+        val parsed = DesktopAiEngine.parseBrainDump(dump)
+        assertTrue(parsed.size >= 4)
+        assertTrue(parsed.any { it.contains("vitals", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("charge nurse", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("badge", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("incident", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("scrubs", ignoreCase = true) })
+    }
+
+    @Test
+    fun triageTasksHeuristic_putsRsvpBeforeThesis() {
+        val ordered =
+            DesktopAiEngine.triageTasksHeuristic(
+                listOf(
+                    "Write thesis methods chapter draft",
+                    "RSVP to roommate's birthday text (1 min)",
+                    "Fold laundry from dryer",
+                ),
+            )
+        assertEquals("RSVP to roommate's birthday text (1 min)", ordered.first())
+        assertEquals("Write thesis methods chapter draft", ordered.last())
+    }
+
+    @Test
     fun triageTasksAsync_sortsByShortestQuickWinsWhenModelNotReady() =
         runTest {
             val tasks = listOf("Write entire research manuscript", "Email Dave", "Fix typo")

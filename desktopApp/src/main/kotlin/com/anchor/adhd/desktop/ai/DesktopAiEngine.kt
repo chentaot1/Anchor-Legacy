@@ -587,12 +587,12 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
         val lower = title.lowercase()
         val quick =
             Regex(
-                """\b(email|reply|confirm|text|call|message|appointment|renew|min\b|minute|quick)\b""",
+                """\b(email|reply|confirm|text|call|message|appointment|renew|rsvp|min\b|minute|quick)\b""",
                 RegexOption.IGNORE_CASE,
             )
         val heavy =
             Regex(
-                """\b(grant|proposal|manuscript|thesis|dissertation|10-page|research paper|lit review)\b""",
+                """\b(grant|proposal|manuscript|thesis|dissertation|10-page|40-page|research paper|lit review|tax|personal statement)\b""",
                 RegexOption.IGNORE_CASE,
             )
         return when {
@@ -620,8 +620,20 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
                         RegexOption.IGNORE_CASE,
                     ),
                     "",
-                ).replace(
+                )                .replace(
                     Regex("""^brain\s+is\s+foggy\s*[—\-:]?\s*(?:need\s+to\s+)?""", RegexOption.IGNORE_CASE),
+                    "",
+                ).replace(
+                    Regex(
+                        """^(?:ok\s+)?(?:post[- ]shift\s+spiral|apartment\s+is\s+a\s+disaster\w*|creative\s+brain\s+mush)\s*[—\-:]?\s*""",
+                        RegexOption.IGNORE_CASE,
+                    ),
+                    "",
+                ).replace(
+                    Regex(
+                        """^.*?\b(?:lol\s+)?i\s+should\s+""",
+                        RegexOption.IGNORE_CASE,
+                    ),
                     "",
                 ).trim()
 
@@ -632,7 +644,9 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
                         """\s*[,;\n]\s*|""" +
                             """(?<=\w)\s+and\s+also\s+(?:maybe\s+)?(?=\w)|""" +
                             """(?<=\w)\s+and\s+somehow\s+(?=\w)|""" +
+                            """(?<=\w)\s+then\s+somehow\s+(?=\w)|""" +
                             """(?<=\w)\s+and\s+then\s+(?=\w)|""" +
+                            """(?<=\w)\s+then\s+(?=\w)|""" +
                             """(?<=\w)\s+also\s+(?=\w)|""" +
                             """(?<=\w)\s+plus\s+(?=\w)|""" +
                             """(?<=\w)\s+and\s+(?=\w)""",
@@ -646,7 +660,7 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
                         .replace(Regex("""^\d+[\.\)]\s*"""), "")
                         .replace(
                             Regex(
-                                """^(?:and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|and\s+then\s+|also\s+|plus\s+|and\s+|maybe\s+)""",
+                                """^(?:and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|then\s+somehow\s+|and\s+then\s+|then\s+|also\s+|plus\s+|and\s+|maybe\s+)""",
                                 RegexOption.IGNORE_CASE,
                             ),
                             "",
