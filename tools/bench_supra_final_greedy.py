@@ -23,14 +23,22 @@ from bench_captain_slm_candidates import (  # noqa: E402
 )
 from bench_supra_heldout5 import CASES as HELDOUT5  # noqa: E402
 
+# Ship acceptance: merged Captain Q8 (no --lora). Fallback: base+final adapter.
+MERGED = Path(r"C:\Users\CT\Downloads\anchor-bench-models\Supra2.5-Captain-Q8_0.gguf")
 BASE = Path(r"C:\Users\CT\Downloads\Supra2.5-Pro-Instruct-Q8_0.gguf")
 LORA = Path(r"C:\Users\CT\Downloads\anchor-bench-models\Supra2.5-Captain-LoRA-final-adapter.gguf")
-NAME = "Supra2.5-Captain-LoRA-final-greedy"
+NAME = "Supra2.5-Captain-merged-greedy"
 
 
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    proc = start_server(BASE, lora_path=LORA)
+    if MERGED.exists():
+        model, lora, label = MERGED, None, NAME
+    else:
+        model, lora, label = BASE, LORA, "Supra2.5-Captain-LoRA-final-greedy"
+        print(f"WARN: missing {MERGED}; falling back to base+LoRA", flush=True)
+    print(f"=== {label} model={model.name} lora={lora.name if lora else 'none'} ===", flush=True)
+    proc = start_server(model, lora_path=lora)
     rows: list[CaseResult] = []
     try:
         for case in list(CASES) + list(HELDOUT5):
@@ -46,7 +54,7 @@ def main() -> int:
             ok, score, notes = score_case(case, text)
             rows.append(
                 CaseResult(
-                    model=NAME,
+                    model=label,
                     case_id=case["id"],
                     ok_json=ok if case["kind"] != "chat" else True,
                     score=score,

@@ -16,14 +16,14 @@ from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 CACHE = Path(r"C:\Users\CT\Downloads\anchor-bench-models")
-DEFAULT_ADAPTER = Path(r"C:\opt\cursor\artifacts\supra-captain-lora-chat\final")
+DEFAULT_ADAPTER = Path(r"C:\opt\cursor\artifacts\supra-captain-lora-ship\final")
 MERGED_DIR = CACHE / "Supra2.5-Pro-Instruct-captain-merged"
-GGUF_OUT = Path(r"C:\Users\CT\Downloads\anchor-bench-models\Supra2.5-Captain-LoRA-Q8_0.gguf")
+GGUF_OUT = Path(r"C:\Users\CT\Downloads\anchor-bench-models\Supra2.5-Captain-Q8_0.gguf")
 LLAMA_QUANTIZE = Path(
     r"C:\Users\CT\AppData\Local\Microsoft\WinGet\Packages"
     r"\ggml.llamacpp_Microsoft.Winget.Source_8wekyb3d8bbwe\llama-quantize.exe"
 )
-CONVERT_DIR = CACHE / "llama-cpp-convert"
+CONVERT_DIR = CACHE / "llama.cpp"
 
 
 def merge(adapter: Path, out_dir: Path) -> Path:
@@ -46,19 +46,37 @@ def merge(adapter: Path, out_dir: Path) -> Path:
     return out_dir
 
 
-def ensure_convert_script() -> Path:
-    CONVERT_DIR.mkdir(parents=True, exist_ok=True)
-    script = CONVERT_DIR / "convert_hf_to_gguf.py"
-    if script.exists():
-        return script
-    print("Fetching llama.cpp convert_hf_to_gguf.py ...", flush=True)
-    # Minimal fetch: sparse checkout is heavy; curl the file + gguf package.
-    import urllib.request
+# Supra/Qwen3-65M BPE pre-tokenizer checksum; map to tokenizer.ggml.pre=default
+# (matches shipped base GGUF). Required until upstream convert_hf_to_gguf knows this hash.
+SUPRA_BPE_PRE_HASH = "4ff12c222f0a903105d1f9bce8f31ac67fe99d7005ef06ea89f94e0eff7872bf"
 
-    url = (
-        "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/convert_hf_to_gguf.py"
-    )
-    urllib.request.urlretrieve(url, script)
+
+def ensure_convert_script() -> Path:
+    script = CONVERT_DIR / "convert_hf_to_gguf.py"
+    if not script.exists():
+        raise SystemExit(
+            f"missing {script}; clone ggml-org/llama.cpp under {CONVERT_DIR} "
+            "(needs convert_hf_to_gguf.py + conversion/ + gguf-py)"
+        )
+    # Local convert trees often lack this tiny-Qwen3 hash → NotImplementedError on BPE pre.
+    base_py = CONVERT_DIR / "conversion" / "base.py"
+    if base_py.exists() and SUPRA_BPE_PRE_HASH not in base_py.read_text(encoding="utf-8", errors="ignore"):
+        needle = "        if res is None:\n"
+        patch = (
+            f'        if chkhsh == "{SUPRA_BPE_PRE_HASH}":\n'
+            "            # ref: Supra2.5-Pro-Instruct / Qwen3-65M-class "
+            "(tokenizer.ggml.pre=default)\n"
+            '            res = "default"\n\n'
+            "        if res is None:\n"
+        )
+        text = base_py.read_text(encoding="utf-8")
+        if needle not in text:
+            raise SystemExit(
+                f"{base_py} missing get_vocab_base_pre sentinel; "
+                f"manually add chkhsh {SUPRA_BPE_PRE_HASH} -> default"
+            )
+        base_py.write_text(text.replace(needle, patch, 1), encoding="utf-8")
+        print(f"Patched {base_py} with Supra BPE pre hash", flush=True)
     return script
 
 
