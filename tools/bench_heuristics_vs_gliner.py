@@ -329,11 +329,26 @@ def score_triage(ordered: list[str], case: dict) -> tuple[float, list[str]]:
     return max(0.0, min(1.0, round(score, 3))), notes
 
 
+_PROTECTED_AND = (
+    "research and development",
+    "rock and roll",
+    "bread and butter",
+)
+
+
 def parse_braindump_heuristic(raw_text: str) -> list[str]:
-    """Mirror improved DesktopAiEngine.parseBrainDumpHeuristic."""
+    """Mirror DesktopAiEngine.parseBrainDumpHeuristic (run-on / slash aware)."""
     text = raw_text.strip()
     if not text:
         return []
+    protected: dict[str, str] = {}
+    for i, compound in enumerate(_PROTECTED_AND):
+        if re.search(re.escape(compound), text, flags=re.I):
+            token = f"⟦AND{i}⟧"
+            protected[token] = compound
+            text = re.sub(re.escape(compound), token, text, flags=re.I)
+    text = re.sub(r"[|/]+", " ; ", text)
+    text = re.sub(r"[…]+", " ; ", text)
     text = re.sub(
         r"^(?:ugh\s+)?(?:i\s+)?(?:still\s+)?(?:need\s+to|have\s+to|gotta|should)\s+",
         "",
@@ -348,15 +363,28 @@ def parse_braindump_heuristic(raw_text: str) -> list[str]:
     )
     text = re.sub(r"^brain\s+is\s+foggy\s*[—\-: ]?\s*(?:need\s+to\s+)?", "", text, flags=re.I)
     text = re.sub(
-        r"^(?:ok\s+)?(?:post[- ]shift\s+spiral|apartment\s+is\s+a\s+disaster\w*|creative\s+brain\s+mush)\s*[—\-: ]?\s*",
+        r"^(?:ok\s+)?(?:post[- ]shift\s+spiral|apartment\s+is\s+a\s+disaster\w*|creative\s+brain\s+mush|brain\s+soup)\s*[—\-: =]?\s*",
         "",
         text,
         flags=re.I,
     )
+    text = re.sub(r"^(?:before\s+i\s+forget\s+)?(?:i\s+)?(?:have\s+to|need\s+to)\s+", "", text, flags=re.I)
+    text = re.sub(r"^why\s+is\s+everything\s+due\s+\w+\?+\s*(?:like\s+)?", "", text, flags=re.I)
     text = re.sub(r"^.*?\b(?:lol\s+)?i\s+should\s+", "", text, flags=re.I)
     text = text.strip()
     parts = re.split(
         r"\s*[,;\n]\s*|"
+        r"(?<=\w)\s+after\s+that\s+(?=\w)|"
+        r"(?<=\w)\s+if\s+there'?s\s+time\s+(?=\w)|"
+        r"(?<=\w)\s+oh\s+and\s+(?=\w)|"
+        r"(?<=\w)\s+wait\s+also\s+(?=\w)|"
+        r"(?<=\w)\s+wait\s+(?=\w)|"
+        r"(?<=\w)\s+or\s+do\s+i\s+(?=\w)|"
+        r"(?<=\w)\s+and\s+did\s+i\s+(?=\w)|"
+        r"(?<=\w)\s+and\s+is\s+(?=\w)|"
+        r"(?<=\w)\s+and\s+actually\s+(?=\w)|"
+        r"(?<=\w)\s+ugh\s+maybe\s+(?:just\s+)?(?=\w)|"
+        r"(?<=\w)\s+maybe\s+just\s+(?=\w)|"
         r"(?<=\w)\s+and\s+also\s+(?:maybe\s+)?(?=\w)|"
         r"(?<=\w)\s+and\s+somehow\s+(?=\w)|"
         r"(?<=\w)\s+then\s+somehow\s+(?=\w)|"
@@ -364,26 +392,35 @@ def parse_braindump_heuristic(raw_text: str) -> list[str]:
         r"(?<=\w)\s+then\s+(?=\w)|"
         r"(?<=\w)\s+also\s+(?=\w)|"
         r"(?<=\w)\s+plus\s+(?=\w)|"
+        r"(?<=\w)\s+and\s+(?=(?:do\s+i|did\s+i|is\s+the|somehow|also|then|maybe)\b)|"
         r"(?<=\w)\s+and\s+(?=\w)",
         text,
+        flags=re.I,
     )
     out: list[str] = []
-    filler = {"idk", "somehow", "later maybe", "maybe", "and", "also", "plus", "or", "then"}
+    filler = {"idk", "somehow", "later maybe", "maybe", "and", "also", "plus", "or", "then", "wait", "oh"}
     for part in parts:
         t = part.strip().lstrip("-•*").strip()
+        for token, original in protected.items():
+            t = t.replace(token, original)
         t = re.sub(r"^\d+[\.\)]\s*", "", t).strip()
         t = re.sub(
-            r"^(?:and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|then\s+somehow\s+|and\s+then\s+|then\s+|also\s+|plus\s+|and\s+|maybe\s+)",
+            r"^(?:do\s+i\s+|did\s+i\s+(?:ever\s+)?|and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|then\s+somehow\s+|and\s+then\s+|then\s+|also\s+|plus\s+|and\s+|maybe\s+|oh\s+|wait\s+)",
             "",
             t,
             flags=re.I,
         ).strip()
-        t = re.sub(r"\s+(?:somehow|if\s+i\s+can|later\s+maybe|but\s+idk|idk)\s*$", "", t, flags=re.I).strip()
+        t = re.sub(
+            r"\s+(?:somehow|if\s+i\s+can|later\s+maybe|but\s+idk|idk|or\s+did\s+i\s+invent\s+that)\s*$",
+            "",
+            t,
+            flags=re.I,
+        ).strip()
+        t = re.sub(r"^stop\s+\w+\s+", "", t, flags=re.I).strip()
         if len(t) > 2 and t.lower() not in filler:
             out.append(t)
     if not out:
         return [raw_text.strip()]
-    # distinct, max 8
     seen, uniq = set(), []
     for t in out:
         k = t.lower()
@@ -396,14 +433,18 @@ def parse_braindump_heuristic(raw_text: str) -> list[str]:
 def triage_heuristic(task_titles: list[str]) -> list[str]:
     """Mirror DesktopAiEngine.triageTasksHeuristic (quick/medium/heavy + length)."""
     quick = re.compile(
-        r"\b(email|reply|confirm|text|call|message|appointment|renew|rsvp|min\b|minute|quick)\b", re.I
+        r"\b(email|reply|confirm|text|call|message|appointment|renew|rsvp|stamp|fridge|form|min\b|minute|quick|one-line|cups)\b",
+        re.I,
     )
     heavy = re.compile(
-        r"\b(grant|proposal|manuscript|thesis|dissertation|10-page|40-page|research paper|lit review|tax|personal statement)\b",
+        r"\b(grant|proposal|manuscript|thesis|dissertation|10-page|40-page|research paper|lit review|tax|personal statement|pipeline|internship|ikea|rebuild)\b",
         re.I,
     )
 
     def rank(title: str) -> tuple[int, int]:
+        words = [w for w in title.strip().split() if w]
+        if len(words) <= 2 and len(title) <= 12 and not quick.search(title):
+            return (2, len(title))
         if quick.search(title):
             return (0, len(title))
         if heavy.search(title):

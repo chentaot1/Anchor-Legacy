@@ -587,14 +587,17 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
         val lower = title.lowercase()
         val quick =
             Regex(
-                """\b(email|reply|confirm|text|call|message|appointment|renew|rsvp|min\b|minute|quick)\b""",
+                """\b(email|reply|confirm|text|call|message|appointment|renew|rsvp|stamp|fridge|form|min\b|minute|quick|one-line|cups)\b""",
                 RegexOption.IGNORE_CASE,
             )
         val heavy =
             Regex(
-                """\b(grant|proposal|manuscript|thesis|dissertation|10-page|40-page|research paper|lit review|tax|personal statement)\b""",
+                """\b(grant|proposal|manuscript|thesis|dissertation|10-page|40-page|research paper|lit review|tax|personal statement|pipeline|internship|ikea|rebuild)\b""",
                 RegexOption.IGNORE_CASE,
             )
+        val words = title.trim().split(Regex("""\s+""")).filter { it.isNotBlank() }
+        // Vague stubs like "Ship" / "Outline" are not quick wins.
+        if (words.size <= 2 && title.length <= 12 && !quick.containsMatchIn(lower)) return 2
         return when {
             quick.containsMatchIn(lower) -> 0
             heavy.containsMatchIn(lower) -> 2
@@ -605,9 +608,23 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
     internal fun parseBrainDumpHeuristic(rawText: String): List<String> {
         var text = rawText.trim()
         if (text.isBlank()) return emptyList()
-        // Drop common ADHD dump lead-ins so the first real item can split cleanly.
+
+        // Keep multiword "X and Y" compounds from being split on bare "and".
+        val protected = linkedMapOf<String, String>()
+        var guard = 0
+        for (compound in BRAINDUMP_PROTECTED_AND) {
+            val regex = Regex(Regex.escape(compound), RegexOption.IGNORE_CASE)
+            if (regex.containsMatchIn(text)) {
+                val token = "⟦AND${guard++}⟧"
+                protected[token] = compound
+                text = text.replace(regex, token)
+            }
+        }
+
         text =
             text
+                .replace(Regex("""[|/]+"""), " ; ")
+                .replace(Regex("""[…]+"""), " ; ")
                 .replace(
                     Regex(
                         """^(?:ugh\s+)?(?:i\s+)?(?:still\s+)?(?:need\s+to|have\s+to|gotta|should)\s+""",
@@ -620,20 +637,23 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
                         RegexOption.IGNORE_CASE,
                     ),
                     "",
-                )                .replace(
+                ).replace(
                     Regex("""^brain\s+is\s+foggy\s*[—\-:]?\s*(?:need\s+to\s+)?""", RegexOption.IGNORE_CASE),
                     "",
                 ).replace(
                     Regex(
-                        """^(?:ok\s+)?(?:post[- ]shift\s+spiral|apartment\s+is\s+a\s+disaster\w*|creative\s+brain\s+mush)\s*[—\-:]?\s*""",
+                        """^(?:ok\s+)?(?:post[- ]shift\s+spiral|apartment\s+is\s+a\s+disaster\w*|creative\s+brain\s+mush|brain\s+soup)\s*[—\-:=]?\s*""",
                         RegexOption.IGNORE_CASE,
                     ),
                     "",
                 ).replace(
-                    Regex(
-                        """^.*?\b(?:lol\s+)?i\s+should\s+""",
-                        RegexOption.IGNORE_CASE,
-                    ),
+                    Regex("""^(?:before\s+i\s+forget\s+)?(?:i\s+)?(?:have\s+to|need\s+to)\s+""", RegexOption.IGNORE_CASE),
+                    "",
+                ).replace(
+                    Regex("""^why\s+is\s+everything\s+due\s+\w+\?+\s*(?:like\s+)?""", RegexOption.IGNORE_CASE),
+                    "",
+                ).replace(
+                    Regex("""^.*?\b(?:lol\s+)?i\s+should\s+""", RegexOption.IGNORE_CASE),
                     "",
                 ).trim()
 
@@ -642,42 +662,66 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
                 .split(
                     Regex(
                         """\s*[,;\n]\s*|""" +
-                            """(?<=\w)\s+and\s+also\s+(?:maybe\s+)?(?=\w)|""" +
-                            """(?<=\w)\s+and\s+somehow\s+(?=\w)|""" +
-                            """(?<=\w)\s+then\s+somehow\s+(?=\w)|""" +
-                            """(?<=\w)\s+and\s+then\s+(?=\w)|""" +
-                            """(?<=\w)\s+then\s+(?=\w)|""" +
-                            """(?<=\w)\s+also\s+(?=\w)|""" +
-                            """(?<=\w)\s+plus\s+(?=\w)|""" +
-                            """(?<=\w)\s+and\s+(?=\w)""",
+                            """(?i)(?<=\w)\s+after\s+that\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+if\s+there'?s\s+time\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+oh\s+and\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+wait\s+also\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+wait\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+or\s+do\s+i\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+and\s+did\s+i\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+and\s+is\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+and\s+actually\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+ugh\s+maybe\s+(?:just\s+)?(?=\w)|""" +
+                            """(?i)(?<=\w)\s+maybe\s+just\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+and\s+also\s+(?:maybe\s+)?(?=\w)|""" +
+                            """(?i)(?<=\w)\s+and\s+somehow\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+then\s+somehow\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+and\s+then\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+then\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+also\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+plus\s+(?=\w)|""" +
+                            """(?i)(?<=\w)\s+and\s+(?=(?:do\s+i|did\s+i|is\s+the|somehow|also|then|maybe)\b)|""" +
+                            // Bare "and" after protected compounds are substituted.
+                            """(?i)(?<=\w)\s+and\s+(?=\w)""",
                     ),
                 ).map { part ->
-                    part
-                        .trim()
+                    var cleaned = part.trim()
+                    for ((token, original) in protected) {
+                        cleaned = cleaned.replace(token, original)
+                    }
+                    cleaned
                         .removePrefix("-")
                         .removePrefix("•")
                         .removePrefix("*")
                         .replace(Regex("""^\d+[\.\)]\s*"""), "")
                         .replace(
                             Regex(
-                                """^(?:and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|then\s+somehow\s+|and\s+then\s+|then\s+|also\s+|plus\s+|and\s+|maybe\s+)""",
-                                RegexOption.IGNORE_CASE,
+                                """(?i)^(?:do\s+i\s+|did\s+i\s+(?:ever\s+)?|and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|then\s+somehow\s+|and\s+then\s+|then\s+|also\s+|plus\s+|and\s+|maybe\s+|oh\s+|wait\s+)""",
                             ),
                             "",
                         )
                         .replace(
                             Regex(
-                                """\s+(?:somehow|if\s+i\s+can|later\s+maybe|but\s+idk|idk)\s*$""",
-                                RegexOption.IGNORE_CASE,
+                                """(?i)\s+(?:somehow|if\s+i\s+can|later\s+maybe|but\s+idk|idk|or\s+did\s+i\s+invent\s+that)\s*$""",
                             ),
                             "",
-                        ).trim()
+                        )
+                        .replace(Regex("""(?i)^stop\s+\w+\s+"""), "") // "stop doomscrolling" noise before real action
+                        .trim()
                 }.filter { it.length > 2 && it.lowercase() !in BRAINDUMP_FILLER }
 
         return parts.ifEmpty { listOf(rawText.trim()) }.distinct().take(8)
     }
 
-    private val BRAINDUMP_FILLER = setOf("idk", "somehow", "later maybe", "maybe", "and", "also", "plus", "or", "then")
+    private val BRAINDUMP_FILLER =
+        setOf("idk", "somehow", "later maybe", "maybe", "and", "also", "plus", "or", "then", "wait", "oh")
+
+    private val BRAINDUMP_PROTECTED_AND =
+        listOf(
+            "research and development",
+            "rock and roll",
+            "bread and butter",
+        )
 
     // ==========================================
     // Text & JSON Parsing Utilities

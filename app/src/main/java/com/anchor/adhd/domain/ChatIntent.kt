@@ -226,23 +226,62 @@ object ChatIntentRouter {
         text.lowercase().replace(Regex("[.,!?]"), "").trim()
 }
 
-/** Splits a capture string on commas, semicolons, newlines, and connectors (and / also / plus). */
+private val BRAINDUMP_PROTECTED_AND = listOf(
+    "research and development",
+    "rock and roll",
+    "bread and butter",
+)
+
+private val BRAINDUMP_FILLER = setOf(
+    "idk", "somehow", "later maybe", "maybe", "and", "also", "plus", "or", "then", "wait", "oh",
+)
+
+/** Splits a capture string on commas, semicolons, newlines, slashes, and task connectors. */
 fun splitCapture(text: String): List<String> {
-    val parts = text
+    var working = text
+    val protected = linkedMapOf<String, String>()
+    var guard = 0
+    for (compound in BRAINDUMP_PROTECTED_AND) {
+        val regex = Regex(Regex.escape(compound), RegexOption.IGNORE_CASE)
+        if (regex.containsMatchIn(working)) {
+            val token = "⟦AND${guard++}⟧"
+            protected[token] = compound
+            working = working.replace(regex, token)
+        }
+    }
+    working = working.replace(Regex("""[|/]+"""), " ; ").replace(Regex("""[…]+"""), " ; ")
+    val parts = working
         .split(
             Regex(
                 """\s*[,;\n]\s*|""" +
-                    """(?<=\w)\s+and\s+also\s+(?:maybe\s+)?(?=\w)|""" +
-                    """(?<=\w)\s+and\s+somehow\s+(?=\w)|""" +
-                    """(?<=\w)\s+then\s+somehow\s+(?=\w)|""" +
-                    """(?<=\w)\s+and\s+then\s+(?=\w)|""" +
-                    """(?<=\w)\s+then\s+(?=\w)|""" +
-                    """(?<=\w)\s+also\s+(?=\w)|""" +
-                    """(?<=\w)\s+plus\s+(?=\w)|""" +
-                    """(?<=\w)\s+and\s+(?=\w)""",
+                    """(?i)(?<=\w)\s+after\s+that\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+if\s+there'?s\s+time\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+oh\s+and\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+wait\s+also\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+wait\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+or\s+do\s+i\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+and\s+did\s+i\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+and\s+is\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+and\s+actually\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+ugh\s+maybe\s+(?:just\s+)?(?=\w)|""" +
+                    """(?i)(?<=\w)\s+maybe\s+just\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+and\s+also\s+(?:maybe\s+)?(?=\w)|""" +
+                    """(?i)(?<=\w)\s+and\s+somehow\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+then\s+somehow\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+and\s+then\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+then\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+also\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+plus\s+(?=\w)|""" +
+                    """(?i)(?<=\w)\s+and\s+(?=(?:do\s+i|did\s+i|is\s+the|somehow|also|then|maybe)\b)|""" +
+                    // Bare "and" after compounds are protected (e.g. research and development).
+                    """(?i)(?<=\w)\s+and\s+(?=\w)""",
             ),
         )
-        .map { it.trim().replace(Regex("""^\d+[\.\)]\s*"""), "") }
+        .map { part ->
+            var cleaned = part.trim().replace(Regex("""^\d+[\.\)]\s*"""), "")
+            for ((token, original) in protected) cleaned = cleaned.replace(token, original)
+            cleaned
+        }
         .filter { it.isNotBlank() }
     return parts.ifEmpty { listOf(text.trim()) }
 }
@@ -263,11 +302,13 @@ fun parseBrainDumpWithoutModel(text: String): List<String> {
         .replace(Regex("""^brain\s+is\s+foggy\s*[—\-:]?\s*(?:need\s+to\s+)?""", RegexOption.IGNORE_CASE), "")
         .replace(
             Regex(
-                """^(?:ok\s+)?(?:post[- ]shift\s+spiral|apartment\s+is\s+a\s+disaster\w*|creative\s+brain\s+mush)\s*[—\-:]?\s*""",
+                """^(?:ok\s+)?(?:post[- ]shift\s+spiral|apartment\s+is\s+a\s+disaster\w*|creative\s+brain\s+mush|brain\s+soup)\s*[—\-:=]?\s*""",
                 RegexOption.IGNORE_CASE,
             ),
             "",
         )
+        .replace(Regex("""^(?:before\s+i\s+forget\s+)?(?:i\s+)?(?:have\s+to|need\s+to)\s+""", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("""^why\s+is\s+everything\s+due\s+\w+\?+\s*(?:like\s+)?""", RegexOption.IGNORE_CASE), "")
         .replace(Regex("""^.*?\b(?:lol\s+)?i\s+should\s+""", RegexOption.IGNORE_CASE), "")
         .trim()
     val parts = splitCapture(cleaned)
@@ -277,15 +318,18 @@ fun parseBrainDumpWithoutModel(text: String): List<String> {
                 .replace(Regex("""^\d+[\.\)]\s*"""), "")
                 .replace(
                     Regex(
-                        """^(?:and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|then\s+somehow\s+|and\s+then\s+|then\s+|also\s+|plus\s+|and\s+|maybe\s+)""",
-                        RegexOption.IGNORE_CASE,
+                        """(?i)^(?:do\s+i\s+|did\s+i\s+(?:ever\s+)?|and\s+also\s+(?:maybe\s+)?|and\s+somehow\s+|then\s+somehow\s+|and\s+then\s+|then\s+|also\s+|plus\s+|and\s+|maybe\s+|oh\s+|wait\s+)""",
                     ),
                     "",
                 )
-                .replace(Regex("""\s+(?:somehow|if\s+i\s+can|later\s+maybe|but\s+idk|idk)\s*$""", RegexOption.IGNORE_CASE), "")
+                .replace(
+                    Regex("""(?i)\s+(?:somehow|if\s+i\s+can|later\s+maybe|but\s+idk|idk|or\s+did\s+i\s+invent\s+that)\s*$"""),
+                    "",
+                )
+                .replace(Regex("""(?i)^stop\s+\w+\s+"""), "")
                 .trim()
         }
-        .filter { it.length > 2 && it.lowercase() !in setOf("idk", "somehow", "maybe", "and", "also", "plus", "or", "then") }
+        .filter { it.length > 2 && it.lowercase() !in BRAINDUMP_FILLER }
     return parts.ifEmpty { listOf(text.trim()) }.distinct().take(8)
 }
 

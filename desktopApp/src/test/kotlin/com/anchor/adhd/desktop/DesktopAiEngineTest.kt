@@ -180,6 +180,49 @@ class DesktopAiEngineTest {
     }
 
     @Test
+    fun parseBrainDump_splitsHardRunOnWithoutCommas() {
+        val dump =
+            "before I forget I have to drop the lease renewal in the lobby mailbox " +
+                "after that pick up Dexter from daycare by 5:40 " +
+                "if there's time swing by the pharmacy for the steroid cream " +
+                "and somehow open the FAFSA tab I've been avoiding " +
+                "oh and water the basil so it doesn't die again"
+        val parsed = DesktopAiEngine.parseBrainDump(dump)
+        assertTrue(parsed.size >= 4)
+        assertTrue(parsed.any { it.contains("lease", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("Dexter", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("pharmacy", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("FAFSA", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("basil", ignoreCase = true) })
+        assertTrue(parsed.none { it.contains("research", ignoreCase = true) && it.contains("development", ignoreCase = true).not() && it == "research" })
+    }
+
+    @Test
+    fun parseBrainDump_keepsResearchAndDevelopmentTogether() {
+        val dump =
+            "why is everything due Monday??? like do I finish the research and development writeup " +
+                "for Capstone or do I finally book the DMV road test " +
+                "wait also did I ever send Grandma the birthday photo"
+        val parsed = DesktopAiEngine.parseBrainDump(dump)
+        assertTrue(parsed.any { it.contains("research and development", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("DMV", ignoreCase = true) })
+        assertTrue(parsed.any { it.contains("Grandma", ignoreCase = true) })
+    }
+
+    @Test
+    fun triageTasksHeuristic_defersVagueShortTitles() {
+        val ordered =
+            DesktopAiEngine.triageTasksHeuristic(
+                listOf(
+                    "Ship",
+                    "Send the one-line 'yes I'll bring cups' reply in the group chat about Saturday",
+                    "Outline",
+                ),
+            )
+        assertTrue(ordered.first().contains("cups", ignoreCase = true))
+    }
+
+    @Test
     fun triageTasksAsync_sortsByShortestQuickWinsWhenModelNotReady() =
         runTest {
             val tasks = listOf("Write entire research manuscript", "Email Dave", "Fix typo")
