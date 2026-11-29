@@ -936,7 +936,7 @@ private fun ModelCatalogCard(
                 Text(if (active) "Installed and active" else "Installed", color = MaterialTheme.colorScheme.primary)
                 if (!active) Button(onClick = onActivate, modifier = Modifier.fillMaxWidth()) { Text("Use desktop model") }
             } else {
-                Text(if (needsSpace) "Free storage for the remaining download plus 500 MB." else "Optional ${entry.sizeLabel()} download from Hugging Face. Wi-Fi is recommended. Tasks and conversations stay on your device.",
+                Text(if (needsSpace) "Free storage for the remaining download plus 500 MB." else "Optional ${entry.sizeLabel()} download from GitHub. Wi-Fi is recommended. Tasks and conversations stay on your device.",
                     color = if (needsSpace) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(onClick = onDownload, enabled = !downloading && !needsSpace, modifier = Modifier.fillMaxWidth()) {
                     Text(if (downloading) "Downloading…" else "Download / resume (${entry.sizeLabel()})")

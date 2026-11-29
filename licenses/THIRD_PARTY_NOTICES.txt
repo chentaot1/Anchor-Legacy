@@ -8,7 +8,7 @@ Its complete legal directory is preserved under runtime/legal in the installatio
 Matching runtime source: https://github.com/microsoft/openjdk-jdk17u/tree/3a8c0bd1eefc84208d0d3abd89d01ef0a63a5002
 The release also supplies that source archive. Build instructions: doc/building.md in that archive.
 Optional model: Supra2.5-Captain-Q8_0 (merged Captain LoRA into Supra2.5-Pro-Instruct / Qwen3-class ~65M).
-Intended host: https://huggingface.co/chentaot1/Supra2.5-Captain-GGUF
+Host: https://github.com/chentaot1/Anchor/releases/download/captain-gguf-v1/Supra2.5-Captain-Q8_0.gguf
 Model bytes: 71828160
 Model SHA-256: 2e08e8b81c1280757099149fd2b02067b2326a2fbb1f9243ac98a7dd470385ca
 Follow base-model / host license terms for the weights.

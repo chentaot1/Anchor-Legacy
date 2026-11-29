@@ -3,5 +3,6 @@ Filename: Supra2.5-Captain-Q8_0.gguf
 Bytes: 71828160
 SHA-256: 2e08e8b81c1280757099149fd2b02067b2326a2fbb1f9243ac98a7dd470385ca
 Base model: Supra2.5-Pro-Instruct (Qwen3-architecture ~65M instruct)
+Host: https://github.com/chentaot1/Anchor/releases/download/captain-gguf-v1/Supra2.5-Captain-Q8_0.gguf
 License: follow base-model / Apache-2.0 terms as published with the weights host
 Product default is a single merged GGUF (no runtime LoRA). Weights are not shipped in git.

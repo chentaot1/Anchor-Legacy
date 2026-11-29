@@ -8,7 +8,7 @@ import urllib.request
 FILENAME = "Supra2.5-Captain-Q8_0.gguf"
 SIZE = 71_828_160
 SHA256 = "2e08e8b81c1280757099149fd2b02067b2326a2fbb1f9243ac98a7dd470385ca"
-URL = "https://huggingface.co/chentaot1/Supra2.5-Captain-GGUF/resolve/main/" + FILENAME
+URL = "https://github.com/chentaot1/Anchor/releases/download/captain-gguf-v1/" + FILENAME
 ROOT = Path(__file__).resolve().parents[1]
 
 

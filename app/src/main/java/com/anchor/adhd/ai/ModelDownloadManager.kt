@@ -181,9 +181,9 @@ class ModelDownloadManager(
         const val STORAGE_RESERVE = 500_000_000L
         const val MODEL_FILENAME = DesktopInferenceProfile.MODEL_FILENAME
         const val Q4_FILENAME = MODEL_FILENAME
-        /** Intended ship host; release only after public upload matches pinned bytes/SHA-256. */
+        /** GitHub Release asset; must match pinned bytes/SHA-256. */
         const val DEFAULT_MODEL_URL =
-            "https://huggingface.co/chentaot1/Supra2.5-Captain-GGUF/resolve/main/Supra2.5-Captain-Q8_0.gguf"
+            "https://github.com/chentaot1/Anchor/releases/download/captain-gguf-v1/Supra2.5-Captain-Q8_0.gguf"
         const val Q4_MODEL_URL = DEFAULT_MODEL_URL
     }
 }

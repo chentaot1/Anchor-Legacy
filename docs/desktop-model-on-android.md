@@ -1,10 +1,10 @@
 # Desktop model on Android
 
-Android and desktop use the same pinned merged Captain GGUF: `Supra2.5-Captain-Q8_0.gguf`. New APKs exclude its weights. First-run onboarding offers an optional download from Hugging Face and an equally accessible Skip choice; Settings → AI offers the download later. The retained GPL preview 5 release still bundles its older model.
+Android and desktop use the same pinned merged Captain GGUF: `Supra2.5-Captain-Q8_0.gguf`. New APKs exclude its weights. First-run onboarding offers an optional download from GitHub Releases and an equally accessible Skip choice; Settings → AI offers the download later. The retained GPL preview 5 release still bundles its older model.
 
 - Weight size: 71,828,160 bytes.
 - SHA-256: `2e08e8b81c1280757099149fd2b02067b2326a2fbb1f9243ac98a7dd470385ca`.
-- Intended host: [Supra2.5-Captain-GGUF](https://huggingface.co/chentaot1/Supra2.5-Captain-GGUF) (`Supra2.5-Captain-Q8_0.gguf`). Release only after the public file matches these pins. The model notice is packaged with the app.
+- Host: [captain-gguf-v1 release](https://github.com/chentaot1/Anchor/releases/download/captain-gguf-v1/Supra2.5-Captain-Q8_0.gguf). Public asset matches the pinned bytes/SHA-256. The model notice is packaged with the app.
 - Architecture: Qwen3-class ~65M instruct (Supra2.5-Pro-Instruct) with Captain LoRA merged offline. See [merged GGUF ship design](superpowers/specs/2026-11-28-captain-merged-gguf-ship-design.md) and [ADR 0001](decisions/0001-captain-supra-lora.md).
 
 ## Matching inference settings
