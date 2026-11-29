@@ -159,7 +159,7 @@ private fun DesktopSettingsSwitchRow(
 
 /**
  * Windows 11 Settings & Storage Management Screen.
- * Includes On-Device AI Engine management (MiniCPM5-1B-Claude-Opus-Fable5-Q8_0).
+ * Includes On-Device AI Engine management (Supra2.5-Captain-Q8_0).
  */
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -589,7 +589,7 @@ internal fun DesktopSettingsScreen(
                                                     if (file.name.contains("Ling-3.0", ignoreCase = true)) {
                                                         "Ling 3.0 MoE • Rich Conversational Nuance & Coaching"
                                                     } else if (file.name.contains("Fable5-Thinking-Q8", ignoreCase = true)) {
-                                                        "Claude-Opus-Fable5 (Q8_0) • Fast On-Device ADHD Executive Partner"
+                                                        "Captain (Supra Q8) • Fast On-Device ADHD Executive Partner"
                                                     } else {
                                                         "Local On-Device GGUF Weights"
                                                     },

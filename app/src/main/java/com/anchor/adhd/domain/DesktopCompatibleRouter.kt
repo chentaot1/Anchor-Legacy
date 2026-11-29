@@ -77,7 +77,7 @@ enum class ResetType {
 /**
  * Universal Smart AI Router for Anchor ADHD.
  * Automatically classifies messy, natural-language ADHD user inputs into actionable system intents
- * in < 3ms using deterministic heuristics, backed by on-device Claude-Opus-Fable5 (Q8_0) for nuanced expansions.
+ * in < 3ms using deterministic heuristics, backed by on-device Captain (Supra Q8) for nuanced expansions.
  */
 object DesktopCompatibleRouter {
     private val OVERWHELM_KEYWORDS =

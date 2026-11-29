@@ -93,18 +93,23 @@ class DesktopUserPreferences internal constructor(private val dataStoreOverride:
         val userHome = System.getProperty("user.home")
         val downloadsDir = File(userHome, "Downloads")
         val appData = System.getenv("APPDATA") ?: "$userHome/AppData/Roaming"
+        val captain = "Supra2.5-Captain-Q8_0.gguf"
         val candidates =
             listOf(
-                File(downloadsDir, "MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0.gguf"),
-                File(downloadsDir, "MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q5_K_M.gguf"),
-                File(downloadsDir, "MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q4_K_M.gguf"),
-                File(downloadsDir, "MiniCPM5-1B-Q5_K_M.gguf"),
-                File(appData, "Anchor/models/MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0.gguf"),
-                File(appData, "Anchor/models/MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q5_K_M.gguf"),
-                File(downloadsDir, "Ling-3.0-tiny-Q5_K_M.gguf"),
+                File(downloadsDir, captain),
+                File(appData, "Anchor/models/$captain"),
+                File(downloadsDir, "anchor-bench-models/$captain"),
             )
-        return candidates.firstOrNull { it.exists() && it.isFile }?.absolutePath
-            ?: File(downloadsDir, "MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0.gguf").absolutePath
+        val named = candidates.firstOrNull { it.exists() && it.isFile }?.absolutePath
+        if (named != null) return named
+        val scanned =
+            sequenceOf(downloadsDir, File(appData, "Anchor/models"))
+                .filter { it.isDirectory }
+                .flatMap { dir -> dir.listFiles()?.asSequence().orEmpty() }
+                .filter { it.isFile && it.name.endsWith(".gguf", ignoreCase = true) }
+                .sortedByDescending { it.name.equals(captain, ignoreCase = true) }
+                .firstOrNull()
+        return scanned?.absolutePath ?: File(downloadsDir, captain).absolutePath
     }
 
     val focusWorkMinutes: Flow<Int> = dataStore.data.map { (it[FOCUS_WORK_MINUTES] ?: 25).safeFocusMinutes() }

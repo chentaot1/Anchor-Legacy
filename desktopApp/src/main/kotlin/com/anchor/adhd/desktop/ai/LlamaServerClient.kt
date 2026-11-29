@@ -49,7 +49,7 @@ data class CompletionResult(
 )
 
 /**
- * Manages the local on-device llama-server background process for MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0
+ * Manages the local on-device llama-server background process for Supra2.5-Captain-Q8_0
  * (with automatic fallbacks to Q5_K_M and Q4_K_M).
  * Communicates over localhost HTTP (/completion and /health).
  */
@@ -145,22 +145,20 @@ class LlamaServerClient(
         val userHome = System.getProperty("user.home")
         val downloadsDir = File(userHome, "Downloads")
         val appData = System.getenv("APPDATA") ?: "$userHome/AppData/Roaming"
+        val captain = "Supra2.5-Captain-Q8_0.gguf"
         val candidates =
             listOf(
-                File(downloadsDir, "MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0.gguf"),
-                File(downloadsDir, "MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q5_K_M.gguf"),
-                File(downloadsDir, "MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q4_K_M.gguf"),
-                File(downloadsDir, "MiniCPM5-1B-Q5_K_M.gguf"),
-                File(downloadsDir, "MiniCPM5-1B-Q4_K_M.gguf"),
-                File(downloadsDir, "Ling-3.0-tiny-Q5_K_M.gguf"),
-                File(appData, "Anchor/models/MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0.gguf"),
-                File(appData, "Anchor/models/MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q5_K_M.gguf"),
-                File(appData, "Anchor/models/MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q4_K_M.gguf"),
-                File(appData, "Anchor/models/MiniCPM5-1B-Q5_K_M.gguf"),
-                File(appData, "Anchor/models/Ling-3.0-tiny-Q5_K_M.gguf"),
+                File(downloadsDir, captain),
+                File(appData, "Anchor/models/$captain"),
+                File(downloadsDir, "anchor-bench-models/$captain"),
             )
-
-        return candidates.firstOrNull { it.exists() && it.isFile }
+        candidates.firstOrNull { it.exists() && it.isFile }?.let { return it }
+        return sequenceOf(downloadsDir, File(appData, "Anchor/models"), File(downloadsDir, "anchor-bench-models"))
+            .filter { it.isDirectory }
+            .flatMap { dir -> dir.listFiles()?.asSequence().orEmpty() }
+            .filter { it.isFile && it.name.endsWith(".gguf", ignoreCase = true) }
+            .sortedByDescending { it.name.equals(captain, ignoreCase = true) }
+            .firstOrNull()
     }
 
     fun start(
@@ -186,7 +184,7 @@ class LlamaServerClient(
 
             val model = resolveModel(modelPath)
             if (model == null) {
-                _status.value = LlamaServerStatus.Error("Model file not found: MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0.gguf")
+                _status.value = LlamaServerStatus.Error("Model file not found: Supra2.5-Captain-Q8_0.gguf")
                 return@launch
             }
 
@@ -240,7 +238,7 @@ class LlamaServerClient(
                         add("-sps")
                         add("0.5") // Slot prompt similarity: reuses KV cache for identical system prompts
                         add("--reasoning")
-                        add("off") // Disables internal monologue token capture for MiniCPM 5
+                        add("off") // Keep reasoning tokens off for Captain ChatML turns
                         add("--reasoning-budget")
                         add("0")
                         add("--cont-batching") // Dynamic continuous batching for lower interactive latency

@@ -128,7 +128,7 @@ private val AI_TOOLS =
 /**
  * Windows 11 On-Device Harbor Captain Studio.
  * Provides instant task breakdown, brain dump extraction, smart triage,
- * and derailed day replanning powered 100% locally by Claude-Opus-Fable5 (Q8_0).
+ * and derailed day replanning powered 100% locally by Captain (Supra Q8).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -347,7 +347,7 @@ fun DesktopAiScreen(
                                         modifier = Modifier.size(14.dp),
                                     )
                                     Text(
-                                        text = if (isModelReady) "Claude-Opus-Fable5 (offline)" else "Heuristic ready",
+                                        text = if (isModelReady) "Captain · offline" else "Heuristic ready",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isModelReady) captainTextColor else tokens.muted,

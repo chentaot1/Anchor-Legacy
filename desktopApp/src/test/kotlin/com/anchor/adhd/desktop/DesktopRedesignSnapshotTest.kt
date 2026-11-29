@@ -62,17 +62,8 @@ private enum class SnapshotTarget(
 }
 
 private fun snapshotFictionalModelPath(): String =
-    buildString {
-        append("C:")
-        append('\\')
-        append("Users")
-        append('\\')
-        append("Anchor")
-        append('\\')
-        append("Models")
-        append('\\')
-        append("minicpm5-q8_0.gguf")
-    }
+    File(System.getProperty("java.io.tmpdir"), "anchor-snapshot-models/Supra2.5-Captain-Q8_0.gguf")
+        .absolutePath
 
 private class SnapshotFixtures : AutoCloseable {
     private val dbFile = File.createTempFile("anchor_redesign_snapshot_", ".db")

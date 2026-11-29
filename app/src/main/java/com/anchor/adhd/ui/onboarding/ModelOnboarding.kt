@@ -97,7 +97,7 @@ fun ModelOnboardingScreen(
             Text("Welcome to Anchor", style = MaterialTheme.typography.headlineMedium)
             Text("Offline AI, optional", style = MaterialTheme.typography.titleLarge)
             Text("Tasks, timers, habits and basic task breakdowns work without a model. Download the model for tailored AI breakdowns and chat that run on your device.")
-            Text("Download: $sizeLabel from Hugging Face. Model: MiniCPM5 1B Q8_0 (Apache 2.0). Allow $sizeLabel of storage plus 500 MB free space. Wi-Fi is recommended.")
+            Text("Download: $sizeLabel from Hugging Face. Model: Captain · Supra Q8 (merged GGUF). Allow $sizeLabel of storage plus 500 MB free space. Wi-Fi is recommended.")
             Text("Only the model file is downloaded. Your tasks and conversations stay on your device. No download starts unless you choose it; you can download later in Settings → AI.")
             if (!runtimeAvailable) Text("Local AI is unavailable on this device. You can still use Anchor's planning and focus tools.")
             if (!enoughSpace && !installed && !progress.active) Text("Not enough free storage for the model. Free space or skip for now.", color = MaterialTheme.colorScheme.error)

@@ -31,7 +31,7 @@ data class InferenceBenchmarkResult(
 
 /**
  * On-Device AI Engine for Desktop Anchor ADHD.
- * Powered by local MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0 GGUF via llama.cpp server, with instant (<2ms)
+ * Powered by local Supra2.5-Captain-Q8_0 GGUF via llama.cpp server, with instant (<2ms)
  * AirlockHeuristic executive function rules as immediate non-blocking fallbacks.
  */
 object DesktopAiEngine {
@@ -427,7 +427,7 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
         if (client == null) {
             return InferenceBenchmarkResult(
                 success = false,
-                modelName = "MiniCPM5-1B-Claude-Opus-Fable5-Q8_0",
+                modelName = "Supra2.5-Captain-Q8_0",
                 tokensGenerated = 0,
                 tokensPerSecond = 0f,
                 durationMillis = 0,
@@ -440,7 +440,7 @@ IN_SCOPE or OUT_OF_SCOPE: [Category] - [Brief Reason]"""
         if (status !is LlamaServerStatus.Ready) {
             return InferenceBenchmarkResult(
                 success = false,
-                modelName = "MiniCPM5-1B-Claude-Opus-Fable5-Q8_0",
+                modelName = "Supra2.5-Captain-Q8_0",
                 tokensGenerated = 0,
                 tokensPerSecond = 0f,
                 durationMillis = 0,

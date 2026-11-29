@@ -131,7 +131,7 @@ fun AiScreen(vm: AnchorViewModel, modifier: Modifier = Modifier) {
     val input = if (selectedTool == 0) breakdownInput else brainDumpInput
 
     val modelStatusLabel = when {
-        modelReady && vm.aiNativeRuntime -> "MiniCPM5 Q8_0, offline AI"
+        modelReady && vm.aiNativeRuntime -> "Captain · Supra Q8, offline AI"
         modelReady -> AppCopy.AI_STUB_FILE_ONLY
         vm.aiNativeRuntime -> AppCopy.AI_STUB
         else -> AppCopy.AI_NO_NATIVE

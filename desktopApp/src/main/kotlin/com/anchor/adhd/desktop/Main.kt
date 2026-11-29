@@ -959,7 +959,7 @@ internal fun DesktopAnchorApp(
             timerRecoveryReady = true
         }
 
-        // Initialize On-Device Claude-Opus-Fable5 AI Engine (Q8_0)
+        // Initialize On-Device Captain (Supra Q8) AI Engine
         val aiEnabled = prefs.getAiEnabledSnapshot()
         val aiModel = prefs.getAiModelPathSnapshot()
         val aiBinary = prefs.getAiBinaryPathSnapshot()

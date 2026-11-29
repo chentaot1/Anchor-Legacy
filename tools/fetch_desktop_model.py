@@ -5,10 +5,10 @@ from pathlib import Path
 import shutil
 import urllib.request
 
-FILENAME = "MiniCPM5-1B-Claude-Opus-Fable5-Thinking-Q8_0.gguf"
-SIZE = 1_153_529_792
-SHA256 = "8125095ae223278e728adb4148a8a466cec920929c1de5a5f5ebcb479ec31a2c"
-URL = "https://huggingface.co/GnLOLot/MiniCPM5-1B-Claude-Opus-Fable5-Thinking-GGUF/resolve/main/" + FILENAME
+FILENAME = "Supra2.5-Captain-Q8_0.gguf"
+SIZE = 71_828_160
+SHA256 = "2e08e8b81c1280757099149fd2b02067b2326a2fbb1f9243ac98a7dd470385ca"
+URL = "https://huggingface.co/chentaot1/Supra2.5-Captain-GGUF/resolve/main/" + FILENAME
 ROOT = Path(__file__).resolve().parents[1]
 
 
